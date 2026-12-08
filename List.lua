@@ -145,7 +145,7 @@ local function build(near)
 		local c = T.ContinentOf(z)
 		if c ~= lastContinent then
 			lastContinent = c
-			out[#out + 1] = "|cff9966ff== " .. (c and T.ZoneName(c) or "?") .. (c == myContinent and " (you're here)" or "") .. " ==|r"
+			out[#out + 1] = "|cff9966ff== " .. (c and T.ZoneName(c) or "?") .. " ==|r"
 		end
 		local lo, hi = T.ZoneLevels(z)
 		local levels = lo == 99 and "" or (lo == hi and " (city)" or string.format(" (%d-%d)", lo, hi))
