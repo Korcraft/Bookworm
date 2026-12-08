@@ -444,7 +444,8 @@ local function compassMarkers(uiMapID)
 		if T.State(book) == "needed" then
 			for _, s in ipairs(T.Spots(book)) do
 				if s.z == uiMapID and s.x and s.y then
-					list[#list + 1] = { x = s.x / 100, y = s.y / 100, texture = B.ICON, tooltip = "Book: " .. book.n .. (s.dungeon and (" (In Dungeon: " .. s.dungeon .. ")") or "") }
+					list[#list + 1] = { x = s.x / 100, y = s.y / 100, texture = B.ICON, showDistance = true,
+						tooltip = "Book: " .. book.n .. (s.dungeon and (" (In Dungeon: " .. s.dungeon .. ")") or "") }
 				end
 			end
 		end

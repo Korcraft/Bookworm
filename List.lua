@@ -1,18 +1,21 @@
 -- Bookworm: List.lua
--- /bw list: every book's zone and coordinates, in one of two orders (a
--- switch at the top, remembered; Nearest first by default):
+-- /bw list: the books in three tabs - Not Found (opens on this every time),
+-- In Hand (carrying, to hand in) and Found (turned in); each book is in exactly
+-- one. Two orders (a switch under the tabs, remembered; Nearest first by default):
 --   By level      - your continent first, then the other; within each, zones
 --                   from lowest level to highest
---   Nearest first - the same list, zones and books nearest first, with each
---                   zone's distance. Updates as you move.
+--   Nearest first - zones and books nearest first, with each zone's distance.
+--                   Updates as you move.
 
 local B = Bookworm
 B.List = B.List or {}
 
 local WIDTH, HEIGHT = 560, 520
 local frame, text, content, levelButton, nearButton
+local tab = "needed" -- the tab shown; Not Found every time the list opens
+local tabButtons = {}
+local TABS = { { "needed", "Not Found" }, { "held", "In Hand" }, { "done", "Found" } }
 
-local DONE = "|cff606060" -- turned in: dark grey, easy to skip past
 local GREY = "|cff999999"
 
 local function coords(s)
@@ -68,7 +71,8 @@ end
 --           exact spot) after, by level
 -- Your continent always comes first.
 -- ---------------------------------------------------------------------------
-local function build(near)
+-- tab: which books to show - needed (Not Found), held (In Hand), done (Found).
+local function build(near, tab)
 	local T = B.Tracker
 	local here = T.CurrentZone()
 	local myContinent = here and T.ContinentOf(here)
@@ -94,14 +98,16 @@ local function build(near)
 		end
 	end
 
-	-- group by zone (the zone of a book's first spot)
+	-- group by zone (the zone of a book's first spot); only this tab's books
 	local zones, order, zoneDist = {}, {}, {}
 	for _, book in ipairs(B.BOOKS) do
-		local z = T.Spots(book)[1].z
-		if not zones[z] then zones[z] = {}; order[#order + 1] = z end
-		table.insert(zones[z], book)
-		local d = bookDist[book]
-		if d and (not zoneDist[z] or d < zoneDist[z]) then zoneDist[z] = d end
+		if T.State(book) == tab then
+			local z = T.Spots(book)[1].z
+			if not zones[z] then zones[z] = {}; order[#order + 1] = z end
+			table.insert(zones[z], book)
+			local d = bookDist[book]
+			if d and (not zoneDist[z] or d < zoneDist[z]) then zoneDist[z] = d end
+		end
 	end
 
 	local function byLevel(a, b)
@@ -133,12 +139,21 @@ local function build(near)
 		end
 	end
 
-	local held = 0
-	for _, book in ipairs(B.BOOKS) do if T.State(book) == "held" then held = held + 1 end end
-	local out = { string.format("Turned in |cff40c040%d|r of %d.   Carrying |cffffffff%d|r.", T.Count(), #B.BOOKS, held),
+	local INTRO = {
+		needed = "Books you haven't found yet.",
+		held = "Books you're carrying: hand them in to Garion Wendell (Stormwind, Mage Tower) or Owen Thadd (Undercity, Magic Quarter).",
+		done = "Books you've turned in.",
+	}
+	local EMPTY = {
+		needed = "You've found every book!",
+		held = "You're not carrying any books.",
+		done = "You haven't turned in any books yet.",
+	}
+	local out = { INTRO[tab],
 		GREY .. "Colours: the zone's level for you -|r |cff4da6ffbelow you|r, |cff40c040easy|r, |cffffff00right for you|r, "
-		.. "|cffff8040hard|r, |cffff2020too high|r" .. GREY .. ". Dark grey = turned in.|r", "" }
+		.. "|cffff8040hard|r, |cffff2020too high|r" .. GREY .. ".|r", "" }
 	if note then out[#out + 1] = note; out[#out + 1] = "" end
+	if #order == 0 then out[#out + 1] = "|cffffffff" .. EMPTY[tab] .. "|r" end
 
 	local lastContinent
 	for _, z in ipairs(order) do
@@ -154,15 +169,11 @@ local function build(near)
 			.. (near and zoneDist[z] and ("  |cffffffff" .. distanceText(zoneDist[z]) .. "|r") or "")
 			.. (z == here and "  |cffffffff<- you are here|r" or "")
 		for _, book in ipairs(zones[z]) do
-			local state = T.State(book)
 			local spots = {}
 			for _, s in ipairs(T.Spots(book)) do
 				spots[#spots + 1] = (s.z ~= z and (T.ZoneName(s.z) .. " ") or "") .. coords(s)
 			end
-			local name = (state == "done" and DONE or colour) .. book.n .. "|r"
-			out[#out + 1] = "    " .. name .. "   " .. (state == "done" and DONE or GREY) .. table.concat(spots, "  or  ")
-				.. (state == "done" and "  - turned in" or "") .. "|r"
-				.. (state == "held" and "  |cffffffff[carrying - hand it in]|r" or "")
+			out[#out + 1] = "    " .. colour .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
 		end
 		out[#out + 1] = ""
 	end
@@ -178,10 +189,23 @@ local function order() return B.db.settings.listOrder == "level" and "level" or 
 local function refresh()
 	if not frame or not frame:IsShown() then return end
 	local near = order() == "near"
-	text:SetText(build(near))
+	text:SetText(build(near, tab))
 	content:SetHeight(text:GetStringHeight() + 10)
-	-- The order you're viewing: lit up, white text, with a tick. The other: plain.
+	-- The tab and order you're viewing: lit up, white text, with a tick.
 	local tick = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t "
+	local counts = { needed = 0, held = 0, done = 0 }
+	for _, book in ipairs(B.BOOKS) do
+		local s = B.Tracker.State(book)
+		counts[s] = counts[s] + 1
+	end
+	for _, t in ipairs(TABS) do
+		local b, label = tabButtons[t[1]], t[2] .. " (" .. counts[t[1]] .. ")"
+		if t[1] == tab then
+			b:SetText("|cffffffff" .. tick .. label .. "|r"); b:LockHighlight()
+		else
+			b:SetText(label); b:UnlockHighlight()
+		end
+	end
 	levelButton:SetText(near and "By level" or ("|cffffffff" .. tick .. "By level|r"))
 	nearButton:SetText(near and ("|cffffffff" .. tick .. "Nearest first|r") or "Nearest first")
 	if near then
@@ -212,20 +236,31 @@ local function create()
 	frame:Hide()
 	table.insert(UISpecialFrames, "BookwormListFrame") -- Escape closes it
 
-	-- The order switch (see refresh for how the current order is shown).
+	-- Tabs: Not Found / In Hand / Found (see refresh for how the current one is shown).
+	local prev
+	for _, t in ipairs(TABS) do
+		local b = CreateFrame("Button", nil, frame.Inset, "UIPanelButtonTemplate")
+		b:SetSize(150, 24)
+		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 10, -8) end
+		b:SetScript("OnClick", function() tab = t[1]; refresh() end)
+		tabButtons[t[1]] = b
+		prev = b
+	end
+
+	-- The order switch, under the tabs.
 	levelButton = CreateFrame("Button", nil, frame.Inset, "UIPanelButtonTemplate")
-	levelButton:SetSize(120, 22)
-	levelButton:SetPoint("TOPLEFT", 10, -8)
+	levelButton:SetSize(120, 20)
+	levelButton:SetPoint("TOPLEFT", 10, -38)
 	levelButton:SetText("By level")
 	levelButton:SetScript("OnClick", function() setOrder("level") end)
 	nearButton = CreateFrame("Button", nil, frame.Inset, "UIPanelButtonTemplate")
-	nearButton:SetSize(120, 22)
+	nearButton:SetSize(120, 20)
 	nearButton:SetPoint("LEFT", levelButton, "RIGHT", 6, 0)
 	nearButton:SetText("Nearest first")
 	nearButton:SetScript("OnClick", function() setOrder("near") end)
 
 	local scroll = CreateFrame("ScrollFrame", nil, frame.Inset, "UIPanelScrollFrameTemplate")
-	scroll:SetPoint("TOPLEFT", 10, -38)
+	scroll:SetPoint("TOPLEFT", 10, -66)
 	scroll:SetPoint("BOTTOMRIGHT", -28, 8)
 	content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(WIDTH - 60, 10)
@@ -252,5 +287,6 @@ end
 
 function B.List.Toggle()
 	if not frame then create() end
+	if not frame:IsShown() then tab = "needed" end -- always open on Not Found
 	frame:SetShown(not frame:IsShown())
 end
