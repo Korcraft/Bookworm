@@ -1,0 +1,108 @@
+-- Bookworm: Core.lua
+-- Saved settings, the slash command and start-up. The book list is
+-- FreeBooks.lua (warcraft.wiki.gg, CC BY-SA); IDs are learned in game.
+
+Bookworm = Bookworm or {}
+local B = Bookworm
+
+B.CHAT = "|cff9966ffBookworm|r "
+-- Made from Assests/Book Icon.png: pages filled white, 128x128 like
+-- Wayfinder's textures.
+B.ICON = "Interface\\AddOns\\Bookworm\\Textures\\Book.png"
+
+local DEFAULTS = {
+	zoneAlert = true,     -- say so when you enter a zone with a book you still need
+	alertSound = true,
+	librarianAlert = true, -- say so when you reach Stormwind/Undercity carrying books
+	compass = true,       -- book markers on Wayfinder's compass
+	mapPins = true,       -- book pins on the world map (zone maps only)
+	minimapPins = true,   -- book pins on the minimap (your zone only)
+}
+
+function B.Print(msg) print(B.CHAT .. msg) end
+
+local function initDB()
+	BookwormDB = BookwormDB or {}
+	local db = BookwormDB
+	db.settings = db.settings or {}
+	for k, v in pairs(DEFAULTS) do
+		if db.settings[k] == nil then db.settings[k] = v end
+	end
+	db.chars = db.chars or {}   -- [name-realm] = { turnedIn = {[book name]=true} }
+	db.spots = db.spots or {}   -- [book name] = {z, x, y, date}: where you looted it
+	db.quests = db.quests or {} -- [book name] = turn-in questID, learned in game
+	db.items = db.items or {}   -- [book name] = itemID, learned in game
+	local key = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
+	db.chars[key] = db.chars[key] or {}
+	B.char = db.chars[key]
+	B.char.turnedIn = B.char.turnedIn or {}
+	B.db = db
+end
+
+SLASH_BOOKWORM1 = "/bookworm"
+SLASH_BOOKWORM2 = "/bw"
+SlashCmdList.BOOKWORM = function(msg)
+	msg = (msg or ""):lower():match("^%s*(.-)%s*$")
+	if msg == "" then
+		B.Settings.Toggle()
+	elseif msg == "list" then
+		B.List.Toggle()
+	elseif msg == "zone" then
+		B.Tracker.ZoneAlert(true)
+	elseif msg == "debug" then
+		B.Tracker.Debug()
+	else
+		B.Print("commands:")
+		print("  /bw        - Bookworm settings")
+		print("  /bw list   - every book's zone and coordinates")
+		print("  /bw zone   - say which books you still need in this zone")
+		print("  /bw debug  - what Bookworm sees right now (copy window)")
+	end
+end
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:SetScript("OnEvent", function()
+	initDB()
+	B.Tracker.Init()
+	B.Pins.Init()
+	B.Settings.Init()
+end)
+
+-- ---------------------------------------------------------------------------
+-- Copy window (Ctrl+A, Ctrl+C) for /bw debug.
+-- ---------------------------------------------------------------------------
+local copyWindow
+function B.ShowCopyableText(title, text)
+	if not copyWindow then
+		local f = CreateFrame("Frame", "BookwormCopyWindow", UIParent, "ButtonFrameTemplate")
+		f:SetSize(560, 440)
+		f:SetPoint("CENTER")
+		f:SetFrameStrata("DIALOG")
+		f:EnableMouse(true)
+		f:SetMovable(true)
+		f:RegisterForDrag("LeftButton")
+		f:SetScript("OnDragStart", f.StartMoving)
+		f:SetScript("OnDragStop", f.StopMovingOrSizing)
+		pcall(f.SetPortraitToAsset, f, B.ICON)
+		table.insert(UISpecialFrames, "BookwormCopyWindow")
+		local scroll = CreateFrame("ScrollFrame", nil, f.Inset, "UIPanelScrollFrameTemplate")
+		scroll:SetPoint("TOPLEFT", 8, -8)
+		scroll:SetPoint("BOTTOMRIGHT", -28, 8)
+		local edit = CreateFrame("EditBox", nil, scroll)
+		edit:SetMultiLine(true)
+		edit:SetAutoFocus(false)
+		edit:SetFontObject(ChatFontNormal)
+		edit:SetWidth(500)
+		edit:SetScript("OnEscapePressed", function() f:Hide() end)
+		scroll:SetScrollChild(edit)
+		f.edit = edit
+		copyWindow = f
+	end
+	copyWindow:SetTitle(title)
+	-- Plain printable text only: one odd byte can blank the whole box.
+	copyWindow.edit:SetText((text:gsub("[^\10\32-\126]", "?")))
+	copyWindow:Show()
+	copyWindow.edit:SetFocus()
+	copyWindow.edit:HighlightText()
+end

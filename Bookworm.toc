@@ -1,0 +1,16 @@
+## Interface: 16001
+## Interface-Camelot: 16001
+## Title: Bookworm
+## Notes: Library books: zone alerts for books you still need, a list, and Wayfinder compass markers.
+## IconTexture: Interface\AddOns\Bookworm\Textures\Book.png
+## Author: Korcraft
+## Version: 0.1.0
+## SavedVariables: BookwormDB
+## OptionalDeps: Wayfinder
+
+Core.lua
+FreeBooks.lua
+Tracker.lua
+Pins.lua
+List.lua
+Settings.lua
