@@ -32,6 +32,8 @@ local function initDB()
 	db.spots = db.spots or {}   -- [book name] = {z, x, y, date}: where you looted it
 	db.quests = db.quests or {} -- [book name] = turn-in questID, learned in game
 	db.items = db.items or {}   -- [book name] = itemID, learned in game
+	db.entrances = db.entrances or {} -- [book name] = {x, y}: cave entrance saved with /bw entrance
+	db.librarians = db.librarians or {} -- [faction] = {x, y}: where you handed books in
 	local key = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 	db.chars[key] = db.chars[key] or {}
 	B.char = db.chars[key]
@@ -51,12 +53,19 @@ SlashCmdList.BOOKWORM = function(msg)
 		B.Tracker.ZoneAlert(true)
 	elseif msg == "debug" then
 		B.Tracker.Debug()
+	elseif msg == "entrance" then
+		B.Tracker.SaveEntrance()
+	elseif msg == "entrance clear" then
+		B.Tracker.SaveEntrance(true)
 	else
 		B.Print("commands:")
 		print("  /bw        - Bookworm settings")
 		print("  /bw list   - every book's zone and coordinates")
 		print("  /bw zone   - say which books you still need in this zone")
 		print("  /bw debug  - what Bookworm sees right now (copy window)")
+		print("  /bw entrance - stand at a cave entrance: saves it as the way in")
+		print("                 to the nearest book in this zone (marks it underground)")
+		print("  /bw entrance clear - forget that saved entrance")
 	end
 end
 

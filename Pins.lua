@@ -3,6 +3,8 @@
 --   world map - only when the map shows that book's zone (not the continent)
 --   minimap   - books in the zone you're in; ones beyond the minimap's edge
 --               sit on the edge, dimmed, pointing the way
+-- Plus your librarian's face, on both, while you carry a book and only in his
+-- city (Stormwind or Undercity).
 --
 -- World map pins use Wayfinder's proven way of drawing on this client: a
 -- frame parented to the world map canvas never shows, so pins are parented
@@ -24,6 +26,7 @@ local function tooltip(self)
 		GameTooltip:AddLine("This pin marks the way in.", 0.8, 0.8, 0.8)
 	else
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", B.Tracker.ZoneName(s.z), s.x, s.y), 0.8, 0.8, 0.8)
+		if s.underground then GameTooltip:AddLine(B.Tracker.UndergroundText(s), 1, 0.5, 0.25) end
 	end
 	if s.mine then GameTooltip:AddLine("Where you found it", 0.4, 1, 0.4)
 	elseif self.book.uncertain then GameTooltip:AddLine("Spot unconfirmed", 0.6, 0.6, 0.6) end
@@ -43,6 +46,49 @@ local function makePin(parent, size)
 	return pin
 end
 
+-- The librarian's pin: his face (a 3D portrait of NPC lib.npc), with the book
+-- icon underneath until the face has loaded (or if it never does).
+local function libTooltip(self)
+	local lib = self.lib
+	if not lib then return end
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	GameTooltip:SetText(lib.name, 1, 0.82, 0)
+	GameTooltip:AddLine("<Librarian>", 1, 1, 1)
+	GameTooltip:AddLine(lib.place, 0.8, 0.8, 0.8)
+	local n = B.Tracker.HeldCount()
+	GameTooltip:AddLine("Hand in your " .. n .. (n == 1 and " book" or " books") .. " here.", 0.4, 1, 0.4)
+	GameTooltip:Show()
+end
+
+local function makeLibPin(parent, size)
+	local pin = CreateFrame("Frame", nil, parent)
+	pin:SetSize(size, size)
+	pin.tex = pin:CreateTexture(nil, "OVERLAY")
+	pin.tex:SetAllPoints()
+	pin.tex:SetTexture(B.ICON)
+	pin.face = CreateFrame("PlayerModel", nil, pin)
+	pin.face:SetAllPoints()
+	pin.face:SetScript("OnModelLoaded", function(f)
+		f:SetPortraitZoom(1)
+		pin.tex:SetAlpha(0)
+	end)
+	pin:EnableMouse(true)
+	pin:SetScript("OnEnter", libTooltip)
+	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	return pin
+end
+
+local function showLibPin(pin, lib)
+	pin.lib = lib
+	if not pin:IsShown() or pin.face.npc ~= lib.npc then
+		pin.face.npc = lib.npc
+		pin.tex:SetAlpha(1)
+		pin:Show()
+		pin.face:SetCreature(lib.npc)
+		pin.face:SetPortraitZoom(1)
+	end
+end
+
 -- Every spot (with coordinates) of every book you still need in zone z.
 local function spotsIn(z)
 	local out = {}
@@ -60,14 +106,27 @@ end
 -- World map
 -- ---------------------------------------------------------------------------
 local mapPins = {}
+local mapLibPin
 
 function P.RefreshMap()
-	local shown = 0
+	local shown, libShown = 0, false
 	if B.db.settings.mapPins and WorldMapFrame and WorldMapFrame:IsShown() then
 		local mapID = WorldMapFrame:GetMapID()
 		local canvas = WorldMapFrame:GetCanvas()
 		local w, h = canvas:GetWidth(), canvas:GetHeight()
 		local scale = canvas:GetEffectiveScale() / WorldMapFrame:GetEffectiveScale()
+		local lib, spot = B.Tracker.LibrarianOn(mapID)
+		if lib then
+			if not mapLibPin then
+				mapLibPin = makeLibPin(WorldMapFrame, 30)
+				mapLibPin:SetFrameStrata(WorldMapFrame:GetFrameStrata())
+				mapLibPin:SetFrameLevel(WorldMapFrame:GetFrameLevel() + 49)
+			end
+			mapLibPin:ClearAllPoints()
+			mapLibPin:SetPoint("CENTER", canvas, "TOPLEFT", spot.x / 100 * w * scale, -spot.y / 100 * h * scale)
+			showLibPin(mapLibPin, lib)
+			libShown = true
+		end
 		for _, e in ipairs(mapID and spotsIn(mapID) or {}) do
 			shown = shown + 1
 			local pin = mapPins[shown]
@@ -84,6 +143,7 @@ function P.RefreshMap()
 		end
 	end
 	for i = shown + 1, #mapPins do mapPins[i]:Hide() end
+	if mapLibPin and not libShown then mapLibPin:Hide() end
 end
 
 -- ---------------------------------------------------------------------------
@@ -112,18 +172,26 @@ local function hideMini(from)
 	for i = from, #miniPins do miniPins[i]:Hide() end
 end
 
+local miniLibPin, miniLib, miniLibSpot
+
+local function hideAllMini()
+	hideMini(1)
+	if miniLibPin then miniLibPin:Hide() end
+end
+
 function P.UpdateMinimap()
-	if not (B.db.settings.minimapPins and Minimap and Minimap:IsShown()) then return hideMini(1) end
+	if not (B.db.settings.minimapPins and Minimap and Minimap:IsShown()) then return hideAllMini() end
 	local z = B.Tracker.CurrentZone()
-	if not z then return hideMini(1) end
+	if not z then return hideAllMini() end
 	local now = GetTime()
 	if z ~= miniZone or now - miniListAt > 2 then -- the book list changes rarely
 		miniZone, miniList, miniListAt = z, spotsIn(z), now
+		miniLib, miniLibSpot = B.Tracker.LibrarianOn(z)
 	end
-	if #miniList == 0 then return hideMini(1) end
+	if #miniList == 0 and not miniLib then return hideAllMini() end
 	local pos = C_Map.GetPlayerMapPosition(z, "player")
 	local w, h = mapYards(z)
-	if not (pos and w) then return hideMini(1) end
+	if not (pos and w) then return hideAllMini() end
 	local px, py = pos:GetXY()
 
 	local zoom = Minimap:GetZoom() or 0
@@ -139,23 +207,18 @@ function P.UpdateMinimap()
 	end
 	local cosF, sinF = math.cos(facing), math.sin(facing)
 
-	for i, e in ipairs(miniList) do
+	-- Puts pin at map spot (x, y in percent) relative to you; past the edge
+	-- it sits on the edge, dimmed.
+	local function place(pin, x, y)
 		-- yards from you: +x east, +y south
-		local dx = (e.spot.x / 100 - px) * w
-		local dy = (e.spot.y / 100 - py) * h
+		local dx = (x / 100 - px) * w
+		local dy = (y / 100 - py) * h
 		-- turn with the minimap when it rotates (facing is counter-clockwise from north)
 		local sx = dx * cosF - dy * sinF
 		local sy = dx * sinF + dy * cosF
 		local ox, oy = sx * pixPerYard, -sy * pixPerYard
 		local dist = math.sqrt(ox * ox + oy * oy)
 		local edge = radius - 6
-		local pin = miniPins[i]
-		if not pin then
-			pin = makePin(Minimap, 16)
-			pin:SetFrameLevel(Minimap:GetFrameLevel() + 5)
-			miniPins[i] = pin
-		end
-		pin.book, pin.spot = e.book, e.spot
 		if dist > edge then
 			ox, oy = ox / dist * edge, oy / dist * edge
 			pin:SetAlpha(0.6)
@@ -164,9 +227,31 @@ function P.UpdateMinimap()
 		end
 		pin:ClearAllPoints()
 		pin:SetPoint("CENTER", Minimap, "CENTER", ox, oy)
+	end
+
+	for i, e in ipairs(miniList) do
+		local pin = miniPins[i]
+		if not pin then
+			pin = makePin(Minimap, 16)
+			pin:SetFrameLevel(Minimap:GetFrameLevel() + 5)
+			miniPins[i] = pin
+		end
+		pin.book, pin.spot = e.book, e.spot
+		place(pin, e.spot.x, e.spot.y)
 		pin:Show()
 	end
 	hideMini(#miniList + 1)
+
+	if miniLib then
+		if not miniLibPin then
+			miniLibPin = makeLibPin(Minimap, 22)
+			miniLibPin:SetFrameLevel(Minimap:GetFrameLevel() + 6)
+		end
+		place(miniLibPin, miniLibSpot.x, miniLibSpot.y)
+		showLibPin(miniLibPin, miniLib)
+	elseif miniLibPin then
+		miniLibPin:Hide()
+	end
 end
 
 -- ---------------------------------------------------------------------------

@@ -47,10 +47,18 @@ end
 
 -- The spots to look: where you looted it yourself if you have, else the
 -- list's spot plus any alternatives. Coordinates are map percent.
+-- Underground books also carry the cave's name and its entrance (yours from
+-- /bw entrance first, else the data's).
 function T.Spots(book)
+	local saved = B.db.entrances[book.n]
+	local underground = book.underground or (saved and (book.place or "cave"))
+	local entrance = saved or book.entrance
 	local mine = B.db.spots[book.n]
-	if mine then return { { z = mine.z, x = mine.x, y = mine.y, mine = true } } end
-	local list = { { z = book.z, x = book.x, y = book.y, dungeon = book.dungeon } }
+	if mine then
+		return { { z = mine.z, x = mine.x, y = mine.y, mine = true, underground = underground, entrance = entrance } }
+	end
+	local list = { { z = book.z, x = book.x, y = book.y, dungeon = book.dungeon,
+		underground = underground, entrance = entrance } }
 	for _, a in ipairs(book.alt or {}) do
 		list[#list + 1] = { z = a.z or book.z, x = a.x, y = a.y }
 	end
@@ -180,8 +188,16 @@ local function neededIn(z)
 	return out
 end
 
+-- "Underground: Dawning Wood Catacombs, entrance 24.0, 35.0"
+function T.UndergroundText(s)
+	if not s.underground then return nil end
+	return "Underground: " .. s.underground .. ", entrance "
+		.. (s.entrance and string.format("%.1f, %.1f", s.entrance.x, s.entrance.y) or "not known")
+end
+
 local function spotText(s)
 	if s.dungeon then return "In Dungeon: " .. s.dungeon end
+	if s.underground then return T.UndergroundText(s) end
 	if not (s.x and s.y) then return "no exact spot known" end
 	return string.format("%.1f, %.1f", s.x, s.y) .. (s.mine and " (where you found it)" or "")
 end
@@ -382,6 +398,43 @@ local function recordSpot(book)
 	return B.db.spots[book.n]
 end
 
+-- /bw entrance: your spot on the zone map becomes the way in to the nearest
+-- book in this zone you haven't turned in. /bw entrance clear forgets it.
+function T.SaveEntrance(clear)
+	local z = currentZone()
+	local pos = z and C_Map.GetPlayerMapPosition(z, "player")
+	local px, py
+	if pos then px, py = pos:GetXY() end
+	if not (px and py) or (px == 0 and py == 0) then
+		B.Print("can't read your position here - try again outside, at the entrance.")
+		return
+	end
+	px, py = px * 100, py * 100
+	local best, bestD
+	for _, book in ipairs(B.BOOKS) do
+		if T.State(book) ~= "done" then
+			for _, s in ipairs(T.Spots(book)) do
+				if s.z == z and s.x and not s.dungeon then
+					local d = (s.x - px) ^ 2 + (s.y - py) ^ 2
+					if not bestD or d < bestD then best, bestD = book, d end
+				end
+			end
+		end
+	end
+	if not best then
+		B.Print("no book you still need in " .. T.ZoneName(z) .. ".")
+		return
+	end
+	if clear then
+		B.db.entrances[best.n] = nil
+		B.Print("forgot your saved entrance for " .. best.n .. ".")
+	else
+		B.db.entrances[best.n] = { x = math.floor(px * 10 + 0.5) / 10, y = math.floor(py * 10 + 0.5) / 10 }
+		B.Print(best.n .. ": " .. T.UndergroundText(T.Spots(best)[1]))
+	end
+	if B.List.Refresh then B.List.Refresh() end
+end
+
 local function onBagsChanged()
 	scanContainers(BAGS)
 	local now = {}
@@ -396,6 +449,8 @@ local function onBagsChanged()
 	end
 	bagCounts = now
 end
+
+T.QuestDone = questDone
 
 function T.Count()
 	local n = 0
@@ -431,6 +486,48 @@ local function onTurnIn(questID)
 end
 
 -- ---------------------------------------------------------------------------
+-- The librarian
+-- ---------------------------------------------------------------------------
+-- Your faction's librarian and his spot (yours from a hand-in, else the data's).
+function T.Librarian()
+	local lib = B.LIBRARIANS[UnitFactionGroup("player") or ""]
+	if not lib then return nil end
+	local mine = B.db.librarians[UnitFactionGroup("player")]
+	return lib, { z = lib.z, x = mine and mine.x or lib.x, y = mine and mine.y or lib.y }
+end
+
+function T.HeldCount()
+	local n = 0
+	for _, book in ipairs(B.BOOKS) do
+		if T.State(book) == "held" then n = n + 1 end
+	end
+	return n
+end
+
+-- The librarian to mark on map z: only while you carry a book, and only in his
+-- city (you're in it and z is its map).
+function T.LibrarianOn(z)
+	local lib, spot = T.Librarian()
+	if not lib or z ~= lib.z or currentZone() ~= lib.z or T.HeldCount() == 0 then return nil end
+	return lib, spot
+end
+
+-- Talking to him (quest window): save where you stand as his spot.
+local function learnLibrarian()
+	local lib = T.Librarian()
+	local guid = lib and UnitGUID and UnitGUID("npc")
+	if not guid or (issecretvalue and issecretvalue(guid)) then return end
+	local id = tonumber(select(6, strsplit("-", guid)))
+	if id ~= lib.npc then return end
+	local pos = C_Map.GetPlayerMapPosition(lib.z, "player")
+	local x, y
+	if pos then x, y = pos:GetXY() end
+	if not (x and y) or (x == 0 and y == 0) then return end
+	B.db.librarians[UnitFactionGroup("player")] = {
+		x = math.floor(x * 1000 + 0.5) / 10, y = math.floor(y * 1000 + 0.5) / 10 }
+end
+
+-- ---------------------------------------------------------------------------
 -- Wayfinder compass markers
 -- ---------------------------------------------------------------------------
 local cache = { map = nil, at = 0, list = {} }
@@ -449,6 +546,13 @@ local function compassMarkers(uiMapID)
 				end
 			end
 		end
+	end
+	local lib, spot = T.LibrarianOn(uiMapID)
+	if lib then
+		local n = T.HeldCount()
+		list[#list + 1] = { x = spot.x / 100, y = spot.y / 100, texture = B.ICON, creature = lib.npc,
+			size = 26, showDistance = true,
+			tooltip = lib.name .. " <Librarian>: hand in your " .. n .. (n == 1 and " book" or " books") }
 	end
 	cache.map, cache.at, cache.list = uiMapID, now, list
 	return list
@@ -523,6 +627,7 @@ function T.Init()
 			C_Timer.After(0.5, function() scanContainers(BANK) end)
 		elseif event == "QUEST_COMPLETE" then
 			snapshotBags(beforeTurnIn)
+			pcall(learnLibrarian)
 		elseif event == "QUEST_TURNED_IN" then
 			onTurnIn(arg1)
 		end

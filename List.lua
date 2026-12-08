@@ -1,7 +1,7 @@
 -- Bookworm: List.lua
 -- /bw list: the books in three tabs - Not Found (opens on this every time),
 -- In Hand (carrying, to hand in) and Found (turned in); each book is in exactly
--- one. Two orders (a switch under the tabs, remembered; Nearest first by default):
+-- one. A fourth tab, Rewards, lists the milestone rewards by books needed. Two orders (a switch under the tabs, remembered; Nearest first by default):
 --   By level      - your continent first, then the other; within each, zones
 --                   from lowest level to highest
 --   Nearest first - zones and books nearest first, with each zone's distance.
@@ -14,12 +14,13 @@ local WIDTH, HEIGHT = 560, 520
 local frame, text, content, levelButton, nearButton
 local tab = "needed" -- the tab shown; Not Found every time the list opens
 local tabButtons = {}
-local TABS = { { "needed", "Not Found" }, { "held", "In Hand" }, { "done", "Found" } }
+local TABS = { { "needed", "Not Found" }, { "held", "In Hand" }, { "done", "Found" }, { "rewards", "Rewards" } }
 
 local GREY = "|cff999999"
 
 local function coords(s)
 	if s.dungeon then return "In Dungeon: " .. s.dungeon end
+	if s.underground then return B.Tracker.UndergroundText(s) end
 	if not (s.x and s.y) then return "no exact spot known" end
 	return string.format("%.1f, %.1f", s.x, s.y)
 end
@@ -61,6 +62,153 @@ local function distanceText(yards)
 		return string.format("%d,%03d yd", math.floor(yards / 1000), math.floor(yards % 1000))
 	end
 	return string.format("%d yd", math.floor(yards / 10 + 0.5) * 10)
+end
+
+-- ---------------------------------------------------------------------------
+-- Rewards tab: the milestone quests in order of books needed, with where you
+-- stand on each - claimed (quest done), ready to claim, or how many more.
+-- ---------------------------------------------------------------------------
+-- Each reward is a real item button, like a quest reward: mouse over for its
+-- tooltip, Ctrl+click to try it on, Shift+click to link it in chat.
+local rewardsPanel, rewardsHeader
+local rewardRows = {} -- per milestone: { title = FontString, buttons = {...} }
+local ICON, ITEM_W, ROW_GAP = 36, 168, 10
+
+-- This client only has the C_Item versions of these.
+local GetItemInfo = _G.GetItemInfo or (C_Item and C_Item.GetItemInfo)
+local GetItemIcon = _G.GetItemIcon or (C_Item and C_Item.GetItemIconByID)
+
+local function itemLink(id)
+	local _, link = GetItemInfo(id)
+	return link
+end
+
+local function rewardEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	GameTooltip:SetItemByID(self.itemID)
+	GameTooltip:Show()
+	local getBool = _G.GetCVarBool or (C_CVar and C_CVar.GetCVarBool)
+	if IsModifiedClick("COMPAREITEMS") or (getBool and getBool("alwaysCompareItems")) then
+		pcall(GameTooltip_ShowCompareItem, GameTooltip)
+	end
+	self.hasTip = true
+end
+
+local function rewardClick(self)
+	-- HandleModifiedItemClick does what every item in the game does: Ctrl
+	-- tries it on, Shift links it. Without the full link yet, try-on still
+	-- works from the plain item string.
+	local link = itemLink(self.itemID) or ("item:" .. self.itemID)
+	local ok, handled = pcall(HandleModifiedItemClick, link)
+	if not (ok and handled) and IsModifiedClick("DRESSUP") and DressUpItemLink then pcall(DressUpItemLink, link) end
+end
+
+local function makeRewardButton(parent)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(ITEM_W, ICON)
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetSize(ICON, ICON)
+	b.icon:SetPoint("LEFT")
+	b.border = b:CreateTexture(nil, "OVERLAY")
+	b.border:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+	b.border:SetBlendMode("ADD")
+	b.border:SetSize(ICON * 1.8, ICON * 1.8)
+	b.border:SetPoint("CENTER", b.icon)
+	b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	b.name:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
+	b.name:SetWidth(ITEM_W - ICON - 10)
+	b.name:SetJustifyH("LEFT")
+	b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+	b:GetHighlightTexture():SetAllPoints(b.icon)
+	b:SetScript("OnEnter", rewardEnter)
+	b:SetScript("OnLeave", function(self) self.hasTip = false; GameTooltip:Hide() end)
+	b:SetScript("OnClick", rewardClick)
+	b:SetScript("OnUpdate", function(self) -- Shift to compare, like bag items
+		if self.hasTip and GameTooltip:IsOwned(self) then
+			if IsModifiedClick("COMPAREITEMS") then pcall(GameTooltip_ShowCompareItem, GameTooltip) end
+		end
+	end)
+	return b
+end
+
+local function createRewardsPanel()
+	rewardsPanel = CreateFrame("Frame", nil, content)
+	rewardsPanel:SetPoint("TOPLEFT")
+	rewardsPanel:SetSize(WIDTH - 60, 10)
+	rewardsHeader = rewardsPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	rewardsHeader:SetPoint("TOPLEFT")
+	rewardsHeader:SetWidth(WIDTH - 60)
+	rewardsHeader:SetJustifyH("LEFT")
+	rewardsHeader:SetSpacing(3)
+	for i, r in ipairs(B.REWARDS) do
+		local row = { buttons = {} }
+		row.title = rewardsPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		row.title:SetJustifyH("LEFT")
+		row.title:SetWidth(WIDTH - 60)
+		for j, item in ipairs(r.items) do
+			local b = makeRewardButton(rewardsPanel)
+			b.itemID, b.fallbackName = item.id, item.name
+			b:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 4 + (j - 1) * ITEM_W, -6)
+			row.buttons[j] = b
+		end
+		rewardRows[i] = row
+	end
+	-- Item names and qualities arrive from the server after asking.
+	local ev = CreateFrame("Frame")
+	ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+	ev:SetScript("OnEvent", function() if rewardsPanel:IsShown() then B.List.Refresh() end end)
+end
+
+-- Fills in the panel; returns its height.
+local function updateRewards()
+	if not rewardsPanel then createRewardsPanel() end
+	local T = B.Tracker
+	local have, held = T.Count(), T.HeldCount()
+	local lib = T.Librarian()
+	rewardsHeader:SetText("|cffffd100Books handed in: " .. have .. " / " .. #B.BOOKS .. "|r"
+		.. (held > 0 and ("   (" .. held .. " more in hand)") or "") .. "\n"
+		.. GREY .. "Each milestone is a quest from " .. (lib and lib.name or "your librarian")
+		.. " once you've handed in that many books in all. Choose one reward.\n"
+		.. "Mouse over for stats, Ctrl+click to try it on, Shift+click to link it.|r")
+	local y = -(rewardsHeader:GetStringHeight() + 14)
+	for i, r in ipairs(B.REWARDS) do
+		local row = rewardRows[i]
+		local status, dim
+		if r.quest and T.QuestDone(r.quest) then
+			status, dim = "|cff40ff40claimed|r", true
+		elseif have >= r.books then
+			status = "|cff40ff40ready - go claim it!|r"
+		elseif have + held >= r.books then
+			status = "|cffffd100hand in the books you're carrying to reach it|r"
+		else
+			status = GREY .. (r.books - have) .. " more to go|r"
+		end
+		row.title:ClearAllPoints()
+		row.title:SetPoint("TOPLEFT", rewardsPanel, "TOPLEFT", 0, y)
+		row.title:SetText(r.books .. " books - " .. r.name .. "   " .. status)
+		for _, b in ipairs(row.buttons) do
+			local name, _, quality, _, _, _, _, _, _, icon = GetItemInfo(b.itemID)
+			if not name and C_Item and C_Item.RequestLoadItemDataByID then
+				pcall(C_Item.RequestLoadItemDataByID, b.itemID)
+			end
+			icon = icon or (GetItemIcon and GetItemIcon(b.itemID)) or "Interface\\Icons\\INV_Misc_QuestionMark"
+			b.icon:SetTexture(icon)
+			b.icon:SetDesaturated(dim and true or false)
+			local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+			b.name:SetText(name or b.fallbackName)
+			if c then b.name:SetTextColor(c.r, c.g, c.b) else b.name:SetTextColor(1, 1, 1) end
+			if c and quality and quality > 1 then
+				b.border:SetVertexColor(c.r, c.g, c.b); b.border:Show()
+			else
+				b.border:Hide()
+			end
+			b:SetAlpha(dim and 0.6 or 1)
+		end
+		y = y - row.title:GetStringHeight() - 6 - ICON - ROW_GAP - 6
+	end
+	local h = -y + 10
+	rewardsPanel:SetHeight(h)
+	return h
 end
 
 -- ---------------------------------------------------------------------------
@@ -189,8 +337,20 @@ local function order() return B.db.settings.listOrder == "level" and "level" or 
 local function refresh()
 	if not frame or not frame:IsShown() then return end
 	local near = order() == "near"
-	text:SetText(build(near, tab))
-	content:SetHeight(text:GetStringHeight() + 10)
+	if tab == "rewards" then
+		text:Hide()
+		local h = updateRewards()
+		rewardsPanel:Show()
+		content:SetHeight(h)
+	else
+		if rewardsPanel then rewardsPanel:Hide() end
+		text:Show()
+		text:SetText(build(near, tab))
+		content:SetHeight(text:GetStringHeight() + 10)
+	end
+	-- The order switch only means something for the book tabs.
+	levelButton:SetShown(tab ~= "rewards")
+	nearButton:SetShown(tab ~= "rewards")
 	-- The tab and order you're viewing: lit up, white text, with a tick.
 	local tick = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t "
 	local counts = { needed = 0, held = 0, done = 0 }
@@ -199,7 +359,8 @@ local function refresh()
 		counts[s] = counts[s] + 1
 	end
 	for _, t in ipairs(TABS) do
-		local b, label = tabButtons[t[1]], t[2] .. " (" .. counts[t[1]] .. ")"
+		local b = tabButtons[t[1]]
+		local label = counts[t[1]] and (t[2] .. " (" .. counts[t[1]] .. ")") or t[2]
 		if t[1] == tab then
 			b:SetText("|cffffffff" .. tick .. label .. "|r"); b:LockHighlight()
 		else
@@ -240,7 +401,7 @@ local function create()
 	local prev
 	for _, t in ipairs(TABS) do
 		local b = CreateFrame("Button", nil, frame.Inset, "UIPanelButtonTemplate")
-		b:SetSize(150, 24)
+		b:SetSize(126, 24)
 		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 10, -8) end
 		b:SetScript("OnClick", function() tab = t[1]; refresh() end)
 		tabButtons[t[1]] = b
@@ -284,6 +445,8 @@ local function create()
 	for _, e in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_TURNED_IN", "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP" }) do ev:RegisterEvent(e) end
 	ev:SetScript("OnEvent", function() C_Timer.After(1.5, refresh) end)
 end
+
+B.List.Refresh = refresh
 
 function B.List.Toggle()
 	if not frame then create() end

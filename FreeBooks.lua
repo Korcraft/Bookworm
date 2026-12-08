@@ -21,6 +21,9 @@
 --        Mountain: where the path to it starts in Searing Gorge, the only
 --        spot on the wiki's Blackrock Mountain page) and the list says
 --        "In Dungeon" instead of coordinates
+-- underground: the book is down in this cave or crypt; x, y is the book
+--        itself, entrance = {x, y} the way in (nil = not known yet). Your own
+--        /bw entrance saves override it.
 
 local B = Bookworm
 B.BOOKS = {
@@ -35,7 +38,8 @@ B.BOOKS = {
 	{n="Basilisks: Should Petrification be Feared?",       z=1434, x=41.4, y=50.9},
 	{n="Bewitchments and Glamours",                        z=1436, x=45.4, y=70.5, place="Moonbrook"},
 	{n="Conjurer's Codex",                                 z=1419, x=55.3, y=32.2},
-	{n="Crimes Against Anatomy",                           z=1431, x=16.7, y=28.5, place="Dawning Wood Catacombs"},
+	{n="Crimes Against Anatomy",                           z=1431, x=16.7, y=28.5, place="Dawning Wood Catacombs",
+		underground="Dawning Wood Catacombs", entrance={x=24, y=35}}, -- east entrance, wiki's Dawning Wood Catacombs page
 	{n="Defensive Magics 101",                             z=1416, x=48.5, y=57.6, place="Ruins of Alterac"},
 	{n="Goaz Scrolls",                                     z=1437, x=33.6, y=47.9, place="Whelgar's Excavation Site"},
 	{n="Magma or Lava?",                                   z=1427, x=34, y=74, dungeon="Blackrock Mountain", place="Grinding Quarry"},
@@ -66,4 +70,31 @@ B.BOOKS = {
 	{n="Secrets of the Dreamers",                          z=1413, x=46.0, y=36.5, place="Wailing Caverns exterior"},
 	{n="The Lessons of Ta'zo",                             z=1454, x=38.7, y=78.4, place="Valley of Spirits"},
 	{n="The Liminal and the Arcane",                       z=1444, x=50.6, y=15.7, place="Jademir Lake"},
+}
+
+-- Where the books are handed in, by faction (warcraft.wiki.gg, "Garion Wendell"
+-- and "Owen Thadd", CC BY-SA 4.0). npc: creature ID, for his face. Your own
+-- hand-in spot (saved when you talk to him) overrides x, y.
+B.LIBRARIANS = {
+	Alliance = { name = "Garion Wendell", npc = 211033, z = 1453, x = 37.8, y = 80.2,
+		place = "Wizard's Sanctum, Mage Quarter (top of the tower)" },
+	Horde = { name = "Owen Thadd", npc = 211022, z = 1458, x = 73.5, y = 33.5,
+		place = "Magic Quarter" },
+}
+
+-- Milestone rewards: a quest from your librarian once you've handed in this
+-- many books in all (choose one item). Quest names, items and item IDs:
+-- warcraft.wiki.gg ("Library book", "Garion Wendell" and each item's page).
+-- quest: its ID where known, to tell whether you've claimed it.
+B.REWARDS = {
+	{ books = 10, name = "Friend of the Library",
+		items = { { id = 277203, name = "Scholarly Pendant" }, { id = 277204, name = "Erudite's Amulet" } } },
+	{ books = 20, name = "Greater Friend of the Library", quest = 79536,
+		items = { { id = 281634, name = "Field Researcher's Loop" }, { id = 281635, name = "Philanthropist's Ring" } } },
+	{ books = 25, name = "Greater Friend of the Library", quest = 82208,
+		items = { { id = 277254, name = "Truthseeker's Bow" }, { id = 277258, name = "Crest of Elucidation" },
+			{ id = 277260, name = "Researcher's Night Light" } } },
+	{ books = 35, name = "Greater Friend of the Library", quest = 84394,
+		items = { { id = 281637, name = "Antique Bulwark" }, { id = 277202, name = "Artifact Seeker's Pendant" },
+			{ id = 281636, name = "Museum Keeper's Chain" } } },
 }
