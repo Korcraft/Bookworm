@@ -195,6 +195,16 @@ function T.UndergroundText(s)
 		.. (s.entrance and string.format("%.1f, %.1f", s.entrance.x, s.entrance.y) or "not known")
 end
 
+-- Where a book's pin goes: an underground book with a known entrance points
+-- at the entrance while you're outdoors, and at the book itself once you're
+-- in the cave (indoors). Third return: true when it's the entrance.
+function T.PinXY(s)
+	if s.underground and s.entrance and not (_G.IsIndoors and _G.IsIndoors()) then
+		return s.entrance.x, s.entrance.y, true
+	end
+	return s.x, s.y, false
+end
+
 local function spotText(s)
 	if s.dungeon then return "In Dungeon: " .. s.dungeon end
 	if s.underground then return T.UndergroundText(s) end
@@ -395,7 +405,36 @@ local function recordSpot(book)
 	if not (x and y) or (x == 0 and y == 0) then return end
 	B.db.spots[book.n] = { z = z, x = math.floor(x * 1000 + 0.5) / 10, y = math.floor(y * 1000 + 0.5) / 10,
 		date = date("%Y-%m-%d") }
+	pcall(T.LearnEntrance, book, z, x * 100, y * 100)
 	return B.db.spots[book.n]
+end
+
+-- Cave entrances, learned automatically: while you're outdoors we remember
+-- where you last stood in each zone. Loot a book while you're indoors (in a
+-- cave, crypt or tunnel) and that last outdoor spot becomes its entrance,
+-- unless it's right beside the book (then it was just a building door).
+local lastOutside = {} -- [zone uiMapID] = {x, y} in map percent
+local ENTRANCE_MIN_DIST = 1.0 -- map percent
+
+local function noteOutside()
+	if not (_G.IsIndoors and not _G.IsIndoors()) then return end
+	local z = currentZone()
+	local pos = z and C_Map.GetPlayerMapPosition(z, "player")
+	if not pos then return end
+	local x, y = pos:GetXY()
+	if not (x and y) or (x == 0 and y == 0) then return end
+	lastOutside[z] = { x = x * 100, y = y * 100 }
+end
+
+function T.LearnEntrance(book, z, bx, by)
+	if not (_G.IsIndoors and _G.IsIndoors()) then return end
+	if B.db.entrances[book.n] then return end -- yours already
+	local out = lastOutside[z]
+	if not out then return end
+	if math.sqrt((out.x - bx) ^ 2 + (out.y - by) ^ 2) < ENTRANCE_MIN_DIST then return end
+	B.db.entrances[book.n] = { x = math.floor(out.x * 10 + 0.5) / 10, y = math.floor(out.y * 10 + 0.5) / 10,
+		learned = true }
+	B.Print(book.n .. ": saved the way in - " .. T.UndergroundText(T.Spots(book)[1]))
 end
 
 -- /bw entrance: your spot on the zone map becomes the way in to the nearest
@@ -541,8 +580,10 @@ local function compassMarkers(uiMapID)
 		if T.State(book) == "needed" then
 			for _, s in ipairs(T.Spots(book)) do
 				if s.z == uiMapID and s.x and s.y then
-					list[#list + 1] = { x = s.x / 100, y = s.y / 100, texture = B.ICON, showDistance = true,
-						tooltip = "Book: " .. book.n .. (s.dungeon and (" (In Dungeon: " .. s.dungeon .. ")") or "") }
+					local px, py, atEntrance = T.PinXY(s)
+					list[#list + 1] = { x = px / 100, y = py / 100, texture = B.ICON, showDistance = true,
+						tooltip = "Book: " .. book.n .. (s.dungeon and (" (In Dungeon: " .. s.dungeon .. ")") or "")
+							.. (atEntrance and (" - entrance to " .. s.underground) or "") }
 				end
 			end
 		end
@@ -604,6 +645,8 @@ function T.Init()
 	if Wayfinder and Wayfinder.RegisterCompassProvider then
 		Wayfinder.RegisterCompassProvider("Bookworm", compassMarkers)
 	end
+
+	C_Timer.NewTicker(1, function() pcall(noteOutside) end)
 
 	local ev = CreateFrame("Frame")
 	for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "LOOT_OPENED", "LOOT_READY",

@@ -14,7 +14,7 @@ A WoW Forever addon for the 40 library books you hand in to the librarians (Gari
 - **Knows what you've done:** books you've turned in come from your completed quests (including ones from before you installed it), and books you carry from your bags and bank. Each character is tracked separately.
 - **Learns spots:** when you loot a book, it saves exactly where, and uses that from then on.
 - **Your librarian on the map:** carrying a book in Stormwind or Undercity, the librarian shows on the map, minimap and compass, with his face as the icon.
-- **Underground books:** books down in a cave or crypt say so in the list, with the entrance coordinates.
+- **Underground books:** books down in a cave, crypt or tunnel say so in the list, with the entrance coordinates. Outside, the pin points at the entrance; inside, it points at the book. Loot one underground and Bookworm learns the entrance from where you last stood outside.
 - **Rewards tab:** the rewards at 10, 20, 25 and 35 books, as real items: mouse over for stats, Ctrl+click to try one on, Shift+click to link it.
 
 ## Commands

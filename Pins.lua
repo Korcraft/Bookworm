@@ -138,7 +138,8 @@ function P.RefreshMap()
 			end
 			pin.book, pin.spot = e.book, e.spot
 			pin:ClearAllPoints()
-			pin:SetPoint("CENTER", canvas, "TOPLEFT", e.spot.x / 100 * w * scale, -e.spot.y / 100 * h * scale)
+			local px, py = B.Tracker.PinXY(e.spot)
+			pin:SetPoint("CENTER", canvas, "TOPLEFT", px / 100 * w * scale, -py / 100 * h * scale)
 			pin:Show()
 		end
 	end
@@ -237,7 +238,7 @@ function P.UpdateMinimap()
 			miniPins[i] = pin
 		end
 		pin.book, pin.spot = e.book, e.spot
-		place(pin, e.spot.x, e.spot.y)
+		place(pin, B.Tracker.PinXY(e.spot))
 		pin:Show()
 	end
 	hideMini(#miniList + 1)

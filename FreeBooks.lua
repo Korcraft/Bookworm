@@ -21,9 +21,10 @@
 --        Mountain: where the path to it starts in Searing Gorge, the only
 --        spot on the wiki's Blackrock Mountain page) and the list says
 --        "In Dungeon" instead of coordinates
--- underground: the book is down in this cave or crypt; x, y is the book
+-- underground: the book is down in this cave, crypt or tunnel; x, y is the book
 --        itself, entrance = {x, y} the way in (nil = not known yet). Your own
---        /bw entrance saves override it.
+--        /bw entrance saves override it, and so does one learned when you
+--        loot the book underground (your last outdoor spot in the zone).
 
 local B = Bookworm
 B.BOOKS = {
@@ -46,7 +47,7 @@ B.BOOKS = {
 	{n="Mummies: A Guide to the Unsavory Undead",          z=1418, x=56.7, y=39.9},
 	{n="Necromancy 101",                                   z=1422, x=69.4, y=72.8, place="Caer Darrow"},
 	{n="Rumi of Gnomeregan: The Collected Works",          z=1432, x=35.6, y=48.9, place="Thelsamar", alt={{z=1436, x=52.7, y=53.8}}},
-	{n="Runes of the Sorcerer-Kings",                      z=1432, x=77.5, y=14.1, place="Mo'grosh Stronghold"},
+	{n="Runes of the Sorcerer-Kings",                      z=1432, x=77.5, y=14.1, place="Mo'grosh Stronghold", underground="Mo'grosh Stronghold"}, -- ogre caves (wiki)
 	{n="Sanguine Sorcery",                                 z=1435, x=70.1, y=51.8, place="Temple of Atal'Hakkar exterior"},
 	{n="Scourge: Undead Menace or Misunderstood?",         z=1423, x=26.6, y=14.9, place="Stratholme exterior", alt={{x=31.2, y=21.0}}},
 	{n="Stonewrought Design",                              z=1427, x=34, y=74, dungeon="Blackrock Mountain", place="Forgewright's Tomb"},
@@ -65,9 +66,9 @@ B.BOOKS = {
 	{n="Ka-Boom!",                                         z=1452, x=60.7, y=37.7, place="Everlook"},
 	{n="Legends of the Tidesages",                         z=1446, x=72.6, y=47.8, place="Lost Rigger Cove"},
 	{n="Nar'thalas Almanac, Vol. 74",                      z=1439, x=59.6, y=22.2, place="Ruins of Mathystra"},
-	{n="Northern Kalimdor - A Comprehensive Guide",        z=1448, x=65.2, y=3.2,  place="Timbermaw Hold"},
+	{n="Northern Kalimdor - A Comprehensive Guide",        z=1448, x=65.2, y=3.2,  place="Timbermaw Hold", underground="Timbermaw Hold tunnel"},
 	{n="RwlRwlRwlRwl!",                                    z=1445, x=57.2, y=20.8, place="Witch Hill"},
-	{n="Secrets of the Dreamers",                          z=1413, x=46.0, y=36.5, place="Wailing Caverns exterior"},
+	{n="Secrets of the Dreamers",                          z=1413, x=46.0, y=36.5, place="Wailing Caverns exterior", underground="Wailing Caverns outer cave"},
 	{n="The Lessons of Ta'zo",                             z=1454, x=38.7, y=78.4, place="Valley of Spirits"},
 	{n="The Liminal and the Arcane",                       z=1444, x=50.6, y=15.7, place="Jademir Lake"},
 }
