@@ -321,7 +321,10 @@ local function build(near, tab)
 			for _, s in ipairs(T.Spots(book)) do
 				spots[#spots + 1] = (s.z ~= z and (T.ZoneName(s.z) .. " ") or "") .. coords(s)
 			end
-			out[#out + 1] = "    " .. colour .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
+			out[#out + 1] = "    " .. (book.skip and GREY or colour) .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
+			if book.note and tab ~= "done" then
+				out[#out + 1] = "        |cffff8040" .. book.note .. "|r"
+			end
 		end
 		out[#out + 1] = ""
 	end

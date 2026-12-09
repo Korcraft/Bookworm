@@ -21,6 +21,9 @@
 --        Mountain: where the path to it starts in Searing Gorge, the only
 --        spot on the wiki's Blackrock Mountain page) and the list says
 --        "In Dungeon" instead of coordinates
+-- note:  a hint shown in the list and on the pin (in our own words; the
+--        caged book's from conquestcapped.com's WoW Forever library book guide)
+-- skip:  the note says to skip it: the list shows it in grey
 -- underground: the book is down in this cave, crypt or tunnel; x, y is the book
 --        itself, entrance = {x, y} the way in (nil = not known yet). Your own
 --        /bw entrance saves override it, and so does one learned when you
@@ -29,7 +32,8 @@
 local B = Bookworm
 B.BOOKS = {
 	-- Eastern Kingdoms
-	{n="A Ludite's Guide to Caring for Your Demonic Pet", z=1435, x=61.5, y=22.6, place="Fallow Sanctuary"},
+	{n="A Ludite's Guide to Caring for Your Demonic Pet", z=1435, x=61.5, y=22.6, place="Fallow Sanctuary",
+		skip=true, note="Probably skip: it's locked in a cage. The key (Rusted Cage Key) is a very rare drop from the Lost Ones nearby, and nobody has found a librarian turn-in for this book on Forever yet, so it may not count."},
 	{n="A Mind of Metal",                                  z=1427, x=37.8, y=49.3},
 	{n="A Study of the Light",                             z=1423, x=71.8, y=48.2, place="Light's Hope Chapel", alt={{x=81.7, y=57.8}}},
 	{n="A Web of Lies: Debunking Myths and Legends",       z=1417, x=73.6, y=65.2, place="Witherbark Village"},
