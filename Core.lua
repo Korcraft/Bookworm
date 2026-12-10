@@ -34,6 +34,7 @@ local function initDB()
 	db.items = db.items or {}   -- [book name] = itemID, learned in game
 	db.entrances = db.entrances or {} -- [book name] = {x, y}: cave entrance saved with /bw entrance
 	db.ignored = db.ignored or {}     -- [book name] = true: hidden from the list, map and compass (Ignored tab)
+	db.rewardQuests = db.rewardQuests or {} -- [milestone books] = quest ID, learned from its title (the 10-book one has no known ID)
 	db.librarians = db.librarians or {} -- [faction] = {x, y}: where you handed books in
 	local key = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
 	db.chars[key] = db.chars[key] or {}

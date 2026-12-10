@@ -29,4 +29,4 @@ A WoW Forever addon for the 40 library books you hand in to the librarians (Gari
 
 Book names, zones, places, coordinates, librarians and rewards come from [warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/Library_book), used under the [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) licence. That data (`FreeBooks.lua`) stays under CC BY-SA 4.0. The rest of the addon is MIT licensed (see `LICENSE`).
 
-The hints for the caged book and the Badlands crypt are written in our own words from [Conquest Capped's WoW Forever library book guide](https://conquestcapped.com/guides/wow-forever/wow-forever-library-books/).
+The directions for hard-to-find books (the caged book, the Badlands crypt, the two Blackrock Mountain books, the Searing Gorge tent) are written in our own words from [Conquest Capped's WoW Forever library book guide](https://conquestcapped.com/guides/wow-forever/wow-forever-library-books/).

@@ -17,12 +17,13 @@
 -- z:     uiMapID of the zone; x, y in map percent (nil = no spot known)
 -- place: the wiki's location text
 -- alt:   other spots {z = (optional), x, y}; any one counts
--- dungeon: the book is inside this; x, y is then the way in (for Blackrock
---        Mountain: where the path to it starts in Searing Gorge, the only
---        spot on the wiki's Blackrock Mountain page) and the list says
---        "In Dungeon" instead of coordinates
+-- dungeon: the book is inside this dungeon; x, y is then the way in and the
+--        list says "In Dungeon" instead of coordinates (none use it now: the
+--        two Blackrock Mountain books are in the open mountain, outside the
+--        instances, per the Conquest Capped guide; their x, y is where the
+--        path in starts in Searing Gorge, from the wiki's Blackrock Mountain page)
 -- note:  a hint shown in the list and on the pin (in our own words; the
---        caged book's from conquestcapped.com's WoW Forever library book guide)
+--        directions are from conquestcapped.com's WoW Forever library book guide)
 -- skip:  the note says to skip it: the list shows it in grey
 -- underground: the book is down in this cave, crypt or tunnel; x, y is the book
 --        itself, entrance = {x, y} the way in (nil = not known yet). Your own
@@ -34,7 +35,8 @@ B.BOOKS = {
 	-- Eastern Kingdoms
 	{n="A Ludite's Guide to Caring for Your Demonic Pet", z=1435, x=61.5, y=22.6, place="Fallow Sanctuary",
 		skip=true, note="Probably skip: it's locked in a cage. The key (Rusted Cage Key) is a very rare drop from the Lost Ones nearby, and nobody has found a librarian turn-in for this book on Forever yet, so it may not count."},
-	{n="A Mind of Metal",                                  z=1427, x=37.8, y=49.3},
+	{n="A Mind of Metal",                                  z=1427, x=37.8, y=49.3, place="Tent in Searing Gorge",
+		note="Not in a cave: it's on a table under a tent with a Dark Iron dwarf beside it (37.8, 49.6)."},
 	{n="A Study of the Light",                             z=1423, x=71.8, y=48.2, place="Light's Hope Chapel", alt={{x=81.7, y=57.8}}},
 	{n="A Web of Lies: Debunking Myths and Legends",       z=1417, x=73.6, y=65.2, place="Witherbark Village"},
 	{n="Archmage Antonidas: The Unabridged Autobiography", z=1455, x=75.7, y=10.5, place="Hall of Explorers"},
@@ -47,7 +49,9 @@ B.BOOKS = {
 		underground="Dawning Wood Catacombs", entrance={x=24, y=35}}, -- east entrance, wiki's Dawning Wood Catacombs page
 	{n="Defensive Magics 101",                             z=1416, x=48.5, y=57.6, place="Ruins of Alterac"},
 	{n="Goaz Scrolls",                                     z=1437, x=33.6, y=47.9, place="Whelgar's Excavation Site"},
-	{n="Magma or Lava?",                                   z=1427, x=34, y=74, dungeon="Blackrock Mountain", place="Grinding Quarry"},
+	{n="Magma or Lava?",                                   z=1427, x=34, y=74, place="Below the Center Vault, Blackrock Mountain",
+		underground="Blackrock Mountain (outside the dungeons)", entrance={x=34, y=74},
+		note="Not in a dungeon. From the Center Vault, pass the summoning stone and go down the chain. Before Lothos Riftwaker, take the doorway on your right and hug the right wall: the book is on the platform ahead (48.4, 63.6 on the Blackrock Mountain map)."},
 	{n="Mummies: A Guide to the Unsavory Undead",          z=1418, x=56.7, y=39.9, place="Crypt above the dwarf camp",
 		underground="the crypt above the dwarf camp",
 		note="Start climbing at 56.0, 45.0 and go up to the small dwarf camp: the crypt is right above it. The book is the Scrolls beside two skeletons inside."},
@@ -56,7 +60,9 @@ B.BOOKS = {
 	{n="Runes of the Sorcerer-Kings",                      z=1432, x=77.5, y=14.1, place="Mo'grosh Stronghold", underground="Mo'grosh Stronghold"}, -- ogre caves (wiki)
 	{n="Sanguine Sorcery",                                 z=1435, x=70.1, y=51.8, place="Temple of Atal'Hakkar exterior"},
 	{n="Scourge: Undead Menace or Misunderstood?",         z=1423, x=26.6, y=14.9, place="Stratholme exterior", alt={{x=31.2, y=21.0}}},
-	{n="Stonewrought Design",                              z=1427, x=34, y=74, dungeon="Blackrock Mountain", place="Forgewright's Tomb"},
+	{n="Stonewrought Design",                              z=1427, x=34, y=74, place="Center Vault, Blackrock Mountain",
+		underground="Blackrock Mountain (outside the dungeons)", entrance={x=34, y=74},
+		note="Not in a dungeon. Go to the big Center Vault, then down one floor: the book is on the large platform in the middle of the room, next to Franclorn Forgewright's tomb."},
 	{n="The Apothecary's Metaphysical Primer",             z=1420, x=59.5, y=52.3, place="Brill"},
 	{n="The Dalaran Digest, Vol. 23",                      z=1421, x=63.5, y=63.1, place="Amber Mill"},
 	{n="The Knight and the Lady",                          z=1423, x=47.3, y=42.2, place="Blackwood Lake", alt={{x=54.5, y=51.2}}},

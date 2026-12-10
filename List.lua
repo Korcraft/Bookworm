@@ -11,7 +11,7 @@ local B = Bookworm
 B.List = B.List or {}
 
 local WIDTH, HEIGHT = 560, 520
-local frame, text, content, levelButton, nearButton
+local frame, content, levelButton, nearButton
 local tab = "needed" -- the tab shown; Not Found every time the list opens
 local tabButtons = {}
 -- Tabs on a grid: { key, label, row, column }. Top row the four book lists;
@@ -27,15 +27,8 @@ end
 
 local GREY = "|cff999999"
 
--- The Ignore / Restore links, drawn as a small game button with its label.
-local IGNORE_BUTTON = "|TInterface\\Buttons\\UI-Panel-MinimizeButton-Up:18:18:0:-1|t|cffff6060Ignore|r"
-local RESTORE_BUTTON = "|TInterface\\Buttons\\UI-PlusButton-Up:16:16:0:-1|t |cff40c040Restore|r"
-
--- A book's place in B.BOOKS, for the Ignore / Restore links.
-local function indexOf(book)
-	for i, b in ipairs(B.BOOKS) do if b == book then return i end end
-	return 0
-end
+-- The Ignore / Restore button at the right of each book's row.
+local ROW_BUTTON_W, ROW_BUTTON_H = 74, 20
 
 local function coords(s)
 	if s.dungeon then return "In Dungeon: " .. s.dungeon end
@@ -193,7 +186,7 @@ local function updateRewards()
 	for i, r in ipairs(B.REWARDS) do
 		local row = rewardRows[i]
 		local status, dim
-		if r.quest and T.QuestDone(r.quest) then
+		if T.RewardClaimed(r) then
 			status, dim = "|cff40ff40claimed|r", true
 		elseif have >= r.books then
 			status = "|cff40ff40ready - go claim it!|r"
@@ -239,7 +232,9 @@ end
 -- Your continent always comes first.
 -- ---------------------------------------------------------------------------
 -- tab: which books to show - needed (Not Found), held (In Hand), done (Found).
+-- Returns the lines, and which of them are books ([line number] = book).
 local function build(near, tab)
+	local rowBook = {}
 	local T = B.Tracker
 	local here = T.CurrentZone()
 	local myContinent = here and T.ContinentOf(here)
@@ -343,18 +338,85 @@ local function build(near, tab)
 				spots[#spots + 1] = (s.z ~= z and (T.ZoneName(s.z) .. " ") or "") .. coords(s)
 			end
 			out[#out + 1] = "    " .. (book.skip and GREY or colour) .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
-			if tab == "needed" or tab == "ignored" then
-				local i = indexOf(book)
-				out[#out] = out[#out] .. "   |Hbookworm:" .. tab .. ":" .. i .. "|h"
-					.. (tab == "needed" and IGNORE_BUTTON or RESTORE_BUTTON) .. "|h"
-			end
+			if tab == "needed" or tab == "ignored" then rowBook[#out] = book end
 			if book.note and tab ~= "done" then
 				out[#out + 1] = "        |cffff8040" .. book.note .. "|r"
 			end
 		end
 		out[#out + 1] = ""
 	end
-	return table.concat(out, "\n")
+	return out, rowBook
+end
+
+-- ---------------------------------------------------------------------------
+-- The book tabs, drawn a line at a time so each book's row can carry a real
+-- Ignore / Restore button on its right.
+-- ---------------------------------------------------------------------------
+local listFrame -- holds every line and button; hidden on the Rewards tab
+local lineStrings, rowButtons = {}, {}
+
+local function rowButtonTooltip(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	if self.ignore then
+		GameTooltip:SetText("Ignore this book", 1, 1, 1)
+		GameTooltip:AddLine("Hides it from this list, the map and the compass. It moves to the Ignored tab.", nil, nil, nil, true)
+	else
+		GameTooltip:SetText("Restore this book", 1, 1, 1)
+		GameTooltip:AddLine("Puts it back on the Not Found list, the map and the compass.", nil, nil, nil, true)
+	end
+	GameTooltip:Show()
+end
+
+local function getRowButton(i)
+	local b = rowButtons[i]
+	if b then return b end
+	b = CreateFrame("Button", nil, listFrame, "UIPanelButtonTemplate")
+	b:SetSize(ROW_BUTTON_W, ROW_BUTTON_H)
+	b:SetNormalFontObject("GameFontNormalSmall")
+	b:SetHighlightFontObject("GameFontHighlightSmall")
+	b:SetScript("OnClick", function(self)
+		GameTooltip:Hide()
+		if self.book then B.Tracker.SetIgnored(self.book, self.ignore) end
+	end)
+	b:SetScript("OnEnter", rowButtonTooltip)
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	rowButtons[i] = b
+	return b
+end
+
+-- Lays the lines out top to bottom; returns the height used.
+local function renderLines(lines, rowBook, tab)
+	local fullW = WIDTH - 60
+	local y, used = 0, 0
+	for i, line in ipairs(lines) do
+		local fs = lineStrings[i]
+		if not fs then
+			fs = listFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			fs:SetJustifyH("LEFT")
+			lineStrings[i] = fs
+		end
+		local book = rowBook[i]
+		fs:SetWidth(book and (fullW - ROW_BUTTON_W - 8) or fullW)
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", listFrame, "TOPLEFT", 0, -y - (book and 4 or 0))
+		fs:SetText(line == "" and " " or line)
+		fs:Show()
+		local h = fs:GetStringHeight()
+		if book then
+			used = used + 1
+			local b = getRowButton(used)
+			b.book, b.ignore = book, tab == "needed"
+			b:SetText(b.ignore and "Ignore" or "Restore")
+			b:ClearAllPoints()
+			b:SetPoint("TOPRIGHT", listFrame, "TOPRIGHT", 0, -y)
+			b:Show()
+			h = math.max(h + 4, ROW_BUTTON_H)
+		end
+		y = y + h + 3
+	end
+	for i = #lines + 1, #lineStrings do lineStrings[i]:Hide() end
+	for i = used + 1, #rowButtons do rowButtons[i]:Hide() end
+	return y
 end
 
 -- ---------------------------------------------------------------------------
@@ -372,15 +434,15 @@ local function refresh()
 	end
 	local near = order() == "near"
 	if tab == "rewards" then
-		text:Hide()
+		listFrame:Hide()
 		local h = updateRewards()
 		rewardsPanel:Show()
 		content:SetHeight(h)
 	else
 		if rewardsPanel then rewardsPanel:Hide() end
-		text:Show()
-		text:SetText(build(near, tab))
-		content:SetHeight(text:GetStringHeight() + 10)
+		listFrame:Show()
+		local lines, rowBook = build(near, tab)
+		content:SetHeight(renderLines(lines, rowBook, tab) + 10)
 	end
 	-- The order switch only means something for the book tabs.
 	levelButton:SetShown(tab ~= "rewards")
@@ -452,34 +514,10 @@ local function create()
 	scroll:SetPoint("BOTTOMRIGHT", -28, 8)
 	content = CreateFrame("Frame", nil, scroll)
 	content:SetSize(WIDTH - 60, 10)
-	text = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	text:SetPoint("TOPLEFT")
-	text:SetWidth(WIDTH - 60)
-	text:SetJustifyH("LEFT")
-	text:SetSpacing(3)
+	listFrame = CreateFrame("Frame", nil, content)
+	listFrame:SetPoint("TOPLEFT")
+	listFrame:SetSize(WIDTH - 60, 10)
 	scroll:SetScrollChild(content)
-	-- The Ignore / Restore links in the list text.
-	content:SetHyperlinksEnabled(true)
-	content:SetScript("OnHyperlinkClick", function(_, link)
-		local kind, i = link:match("^bookworm:(%a+):(%d+)$")
-		local book = i and B.BOOKS[tonumber(i)]
-		if not book then return end
-		B.Tracker.SetIgnored(book, kind == "needed")
-	end)
-	content:SetScript("OnHyperlinkEnter", function(self, link)
-		local kind = link:match("^bookworm:(%a+):")
-		if not kind then return end
-		GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-		if kind == "needed" then
-			GameTooltip:SetText("Ignore this book", 1, 1, 1)
-			GameTooltip:AddLine("Hides it from this list, the map and the compass. It moves to the Ignored tab.", nil, nil, nil, true)
-		else
-			GameTooltip:SetText("Restore this book", 1, 1, 1)
-			GameTooltip:AddLine("Puts it back on the Not Found list, the map and the compass.", nil, nil, nil, true)
-		end
-		GameTooltip:Show()
-	end)
-	content:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
 
 	frame:HookScript("OnShow", refresh)
 	-- Nearest first follows you as you move.

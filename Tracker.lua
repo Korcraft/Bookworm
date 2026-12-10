@@ -338,6 +338,34 @@ end
 -- Returns how many completed quests still have no title (0 = all checked).
 local checkedQuest = {}
 T.titlesPending = nil
+-- A milestone reward quest with no ID in the data ("Friend of the Library",
+-- the 10-book one): its ID comes from its title among your completed quests.
+-- Only names that belong to one milestone alone (the later ones share a name).
+local function learnRewardQuest(title, id)
+	for _, r in ipairs(B.REWARDS) do
+		if not r.quest and r.name == title then
+			local same = 0
+			for _, o in ipairs(B.REWARDS) do if o.name == r.name then same = same + 1 end end
+			if same == 1 then B.db.rewardQuests[r.books] = id end
+		end
+	end
+end
+
+-- Whether you've claimed a milestone: its quest done (from the data or
+-- learned above), or one of its reward items on you, in your bags or bank.
+function T.RewardClaimed(r)
+	local q = r.quest or B.db.rewardQuests[r.books]
+	if q and questDone(q) then return true end
+	local getCount = C_Item and C_Item.GetItemCount or _G.GetItemCount
+	if getCount then
+		for _, item in ipairs(r.items or {}) do
+			local ok, n = pcall(getCount, item.id, true)
+			if ok and type(n) == "number" and n > 0 then return true end
+		end
+	end
+	return false
+end
+
 local function scanCompletedQuests()
 	if not (C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs and C_QuestLog.GetTitleForQuestID) then return 0 end
 	local ok, ids = pcall(C_QuestLog.GetAllCompletedQuestIDs)
@@ -350,6 +378,7 @@ local function scanCompletedQuests()
 				checkedQuest[id] = true
 				local book = T.FindBook(title)
 				if book then learnQuest(book, id) end
+				if not book then learnRewardQuest(title, id) end
 			else
 				pending = pending + 1
 			end
