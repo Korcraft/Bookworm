@@ -2,8 +2,6 @@
 
 A WoW Forever addon for the 40 library books you hand in to the librarians (Garion Wendell in Stormwind's Mage Tower, Owen Thadd in Undercity's Magic Quarter).
 
-**Beta:** works, still being tested.
-
 ## What it does
 
 - **Zone alert:** when you enter a zone with a book you still need, you get a message, a sound and the book's spot in chat.
@@ -16,6 +14,8 @@ A WoW Forever addon for the 40 library books you hand in to the librarians (Gari
 - **Your librarian on the map:** carrying a book in Stormwind or Undercity, the librarian shows on the map, minimap and compass, with his face as the icon.
 - **Underground books:** books down in a cave, crypt or tunnel say so in the list, with the entrance coordinates. Outside, the pin points at the entrance; inside, it points at the book. Loot one underground and Bookworm learns the entrance from where you last stood outside.
 - **Rewards tab:** the rewards at 10, 20, 25 and 35 books, as real items: mouse over for stats, Ctrl+click to try one on, Shift+click to link it.
+- **Ignore list:** click Ignore on a book you don't want and it leaves the list, map and compass for the Ignored tab, where Restore brings it back.
+- **Hints for tricky books:** directions for hard-to-find ones (a crypt up a hill, a caged book that's probably not worth it).
 
 ## Commands
 
@@ -28,3 +28,5 @@ A WoW Forever addon for the 40 library books you hand in to the librarians (Gari
 ## Credits
 
 Book names, zones, places, coordinates, librarians and rewards come from [warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/Library_book), used under the [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) licence. That data (`FreeBooks.lua`) stays under CC BY-SA 4.0. The rest of the addon is MIT licensed (see `LICENSE`).
+
+The hints for the caged book and the Badlands crypt are written in our own words from [Conquest Capped's WoW Forever library book guide](https://conquestcapped.com/guides/wow-forever/wow-forever-library-books/).

@@ -14,9 +14,28 @@ local WIDTH, HEIGHT = 560, 520
 local frame, text, content, levelButton, nearButton
 local tab = "needed" -- the tab shown; Not Found every time the list opens
 local tabButtons = {}
-local TABS = { { "needed", "Not Found" }, { "held", "In Hand" }, { "done", "Found" }, { "rewards", "Rewards" } }
+-- Tabs on a grid: { key, label, row, column }. Top row the four book lists;
+-- second row the two orders (see create), a gap, then Rewards under Ignored.
+local TABS = {
+	{ "needed", "Not Found", 1, 1 }, { "done", "Found", 1, 2 }, { "held", "In Hand", 1, 3 }, { "ignored", "Ignored", 1, 4 },
+	{ "rewards", "Rewards", 2, 4 },
+}
+local TAB_W, TAB_H, TAB_GAP = 126, 24, 6
+local function gridPoint(b, row, col)
+	b:SetPoint("TOPLEFT", 10 + (col - 1) * (TAB_W + TAB_GAP), row == 1 and -8 or -38)
+end
 
 local GREY = "|cff999999"
+
+-- The Ignore / Restore links, drawn as a small game button with its label.
+local IGNORE_BUTTON = "|TInterface\\Buttons\\UI-Panel-MinimizeButton-Up:18:18:0:-1|t|cffff6060Ignore|r"
+local RESTORE_BUTTON = "|TInterface\\Buttons\\UI-PlusButton-Up:16:16:0:-1|t |cff40c040Restore|r"
+
+-- A book's place in B.BOOKS, for the Ignore / Restore links.
+local function indexOf(book)
+	for i, b in ipairs(B.BOOKS) do if b == book then return i end end
+	return 0
+end
 
 local function coords(s)
 	if s.dungeon then return "In Dungeon: " .. s.dungeon end
@@ -291,11 +310,13 @@ local function build(near, tab)
 		needed = "Books you haven't found yet.",
 		held = "Books you're carrying: hand them in to Garion Wendell (Stormwind, Mage Tower) or Owen Thadd (Undercity, Magic Quarter).",
 		done = "Books you've turned in.",
+		ignored = "Books you've chosen to ignore: hidden from the Not Found list, the map and the compass. Click Restore to bring one back.",
 	}
 	local EMPTY = {
 		needed = "You've found every book!",
 		held = "You're not carrying any books.",
 		done = "You haven't turned in any books yet.",
+		ignored = "You're not ignoring any books.",
 	}
 	local out = { INTRO[tab],
 		GREY .. "Colours: the zone's level for you -|r |cff4da6ffbelow you|r, |cff40c040easy|r, |cffffff00right for you|r, "
@@ -322,6 +343,11 @@ local function build(near, tab)
 				spots[#spots + 1] = (s.z ~= z and (T.ZoneName(s.z) .. " ") or "") .. coords(s)
 			end
 			out[#out + 1] = "    " .. (book.skip and GREY or colour) .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
+			if tab == "needed" or tab == "ignored" then
+				local i = indexOf(book)
+				out[#out] = out[#out] .. "   |Hbookworm:" .. tab .. ":" .. i .. "|h"
+					.. (tab == "needed" and IGNORE_BUTTON or RESTORE_BUTTON) .. "|h"
+			end
 			if book.note and tab ~= "done" then
 				out[#out + 1] = "        |cffff8040" .. book.note .. "|r"
 			end
@@ -339,6 +365,11 @@ local function order() return B.db.settings.listOrder == "level" and "level" or 
 
 local function refresh()
 	if not frame or not frame:IsShown() then return end
+	local counts = { needed = 0, held = 0, done = 0, ignored = 0 }
+	for _, book in ipairs(B.BOOKS) do
+		local s = B.Tracker.State(book)
+		counts[s] = counts[s] + 1
+	end
 	local near = order() == "near"
 	if tab == "rewards" then
 		text:Hide()
@@ -356,11 +387,6 @@ local function refresh()
 	nearButton:SetShown(tab ~= "rewards")
 	-- The tab and order you're viewing: lit up, white text, with a tick.
 	local tick = "|TInterface\\Buttons\\UI-CheckBox-Check:16|t "
-	local counts = { needed = 0, held = 0, done = 0 }
-	for _, book in ipairs(B.BOOKS) do
-		local s = B.Tracker.State(book)
-		counts[s] = counts[s] + 1
-	end
 	for _, t in ipairs(TABS) do
 		local b = tabButtons[t[1]]
 		local label = counts[t[1]] and (t[2] .. " (" .. counts[t[1]] .. ")") or t[2]
@@ -400,26 +426,24 @@ local function create()
 	frame:Hide()
 	table.insert(UISpecialFrames, "BookwormListFrame") -- Escape closes it
 
-	-- Tabs: Not Found / In Hand / Found (see refresh for how the current one is shown).
-	local prev
+	-- Tabs (see refresh for how the current one is shown).
 	for _, t in ipairs(TABS) do
 		local b = CreateFrame("Button", nil, frame.Inset, "UIPanelButtonTemplate")
-		b:SetSize(126, 24)
-		if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 10, -8) end
+		b:SetSize(TAB_W, TAB_H)
+		gridPoint(b, t[3], t[4])
 		b:SetScript("OnClick", function() tab = t[1]; refresh() end)
 		tabButtons[t[1]] = b
-		prev = b
 	end
 
 	-- The order switch, under the tabs.
 	levelButton = CreateFrame("Button", nil, frame.Inset, "UIPanelButtonTemplate")
-	levelButton:SetSize(120, 20)
-	levelButton:SetPoint("TOPLEFT", 10, -38)
+	levelButton:SetSize(TAB_W, TAB_H)
+	gridPoint(levelButton, 2, 1)
 	levelButton:SetText("By level")
 	levelButton:SetScript("OnClick", function() setOrder("level") end)
 	nearButton = CreateFrame("Button", nil, frame.Inset, "UIPanelButtonTemplate")
-	nearButton:SetSize(120, 20)
-	nearButton:SetPoint("LEFT", levelButton, "RIGHT", 6, 0)
+	nearButton:SetSize(TAB_W, TAB_H)
+	gridPoint(nearButton, 2, 2)
 	nearButton:SetText("Nearest first")
 	nearButton:SetScript("OnClick", function() setOrder("near") end)
 
@@ -434,6 +458,28 @@ local function create()
 	text:SetJustifyH("LEFT")
 	text:SetSpacing(3)
 	scroll:SetScrollChild(content)
+	-- The Ignore / Restore links in the list text.
+	content:SetHyperlinksEnabled(true)
+	content:SetScript("OnHyperlinkClick", function(_, link)
+		local kind, i = link:match("^bookworm:(%a+):(%d+)$")
+		local book = i and B.BOOKS[tonumber(i)]
+		if not book then return end
+		B.Tracker.SetIgnored(book, kind == "needed")
+	end)
+	content:SetScript("OnHyperlinkEnter", function(self, link)
+		local kind = link:match("^bookworm:(%a+):")
+		if not kind then return end
+		GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+		if kind == "needed" then
+			GameTooltip:SetText("Ignore this book", 1, 1, 1)
+			GameTooltip:AddLine("Hides it from this list, the map and the compass. It moves to the Ignored tab.", nil, nil, nil, true)
+		else
+			GameTooltip:SetText("Restore this book", 1, 1, 1)
+			GameTooltip:AddLine("Puts it back on the Not Found list, the map and the compass.", nil, nil, nil, true)
+		end
+		GameTooltip:Show()
+	end)
+	content:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
 
 	frame:HookScript("OnShow", refresh)
 	-- Nearest first follows you as you move.

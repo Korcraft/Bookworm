@@ -42,7 +42,15 @@ end
 function T.State(book)
 	if B.char.turnedIn[book.n] or questDone(book.quest) then return "done" end
 	if count(book.item, true) > 0 then return "held" end
+	if B.db.ignored[book.n] then return "ignored" end -- you said skip it: off the map and compass
 	return "needed"
+end
+
+-- The Ignore / Unignore links in the list.
+function T.SetIgnored(book, on)
+	B.db.ignored[book.n] = on or nil
+	if B.Pins and B.Pins.Refresh then pcall(B.Pins.Refresh) end
+	if B.List.Refresh then B.List.Refresh() end
 end
 
 -- The spots to look: where you looted it yourself if you have, else the

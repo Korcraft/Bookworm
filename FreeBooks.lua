@@ -48,7 +48,9 @@ B.BOOKS = {
 	{n="Defensive Magics 101",                             z=1416, x=48.5, y=57.6, place="Ruins of Alterac"},
 	{n="Goaz Scrolls",                                     z=1437, x=33.6, y=47.9, place="Whelgar's Excavation Site"},
 	{n="Magma or Lava?",                                   z=1427, x=34, y=74, dungeon="Blackrock Mountain", place="Grinding Quarry"},
-	{n="Mummies: A Guide to the Unsavory Undead",          z=1418, x=56.7, y=39.9},
+	{n="Mummies: A Guide to the Unsavory Undead",          z=1418, x=56.7, y=39.9, place="Crypt above the dwarf camp",
+		underground="the crypt above the dwarf camp",
+		note="Start climbing at 56.0, 45.0 and go up to the small dwarf camp: the crypt is right above it. The book is the Scrolls beside two skeletons inside."},
 	{n="Necromancy 101",                                   z=1422, x=69.4, y=72.8, place="Caer Darrow"},
 	{n="Rumi of Gnomeregan: The Collected Works",          z=1432, x=35.6, y=48.9, place="Thelsamar", alt={{z=1436, x=52.7, y=53.8}}},
 	{n="Runes of the Sorcerer-Kings",                      z=1432, x=77.5, y=14.1, place="Mo'grosh Stronghold", underground="Mo'grosh Stronghold"}, -- ogre caves (wiki)
