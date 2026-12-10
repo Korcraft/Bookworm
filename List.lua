@@ -315,7 +315,7 @@ local function build(near, tab)
 	}
 	local out = { INTRO[tab],
 		GREY .. "Colours: the zone's level for you -|r |cff4da6ffbelow you|r, |cff40c040easy|r, |cffffff00right for you|r, "
-		.. "|cffff8040hard|r, |cffff2020too high|r" .. GREY .. ".|r", "" }
+		.. "|cffff8040hard|r, |cffff2020too high|r" .. GREY .. ". Books in the other faction's towns are always|r |cffff2020red|r" .. GREY .. ".|r", "" }
 	if note then out[#out + 1] = note; out[#out + 1] = "" end
 	if #order == 0 then out[#out + 1] = "|cffffffff" .. EMPTY[tab] .. "|r" end
 
@@ -337,7 +337,10 @@ local function build(near, tab)
 			for _, s in ipairs(T.Spots(book)) do
 				spots[#spots + 1] = (s.z ~= z and (T.ZoneName(s.z) .. " ") or "") .. coords(s)
 			end
-			out[#out + 1] = "    " .. (book.skip and GREY or colour) .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
+			local hostile = T.Hostile(book)
+			local bookColour = (book.skip and GREY) or (hostile and "|cffff2020") or colour
+			out[#out + 1] = "    " .. bookColour .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
+				.. (hostile and ("  |cffff2020(" .. book.town .. " town, guarded)|r") or "")
 			if tab == "needed" or tab == "ignored" then rowBook[#out] = book end
 			if book.note and tab ~= "done" then
 				out[#out + 1] = "        |cffff8040" .. book.note .. "|r"

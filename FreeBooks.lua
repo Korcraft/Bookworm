@@ -24,6 +24,8 @@
 --        path in starts in Searing Gorge, from the wiki's Blackrock Mountain page)
 -- note:  a hint shown in the list and on the pin (in our own words; the
 --        directions are from conquestcapped.com's WoW Forever library book guide)
+-- town:  the spot is inside this faction's guarded town (Horde or Alliance):
+--        the list shows it red for the other faction, whatever the zone level
 -- skip:  the note says to skip it: the list shows it in grey
 -- underground: the book is down in this cave, crypt or tunnel; x, y is the book
 --        itself, entrance = {x, y} the way in (nil = not known yet). Your own
@@ -39,9 +41,9 @@ B.BOOKS = {
 		note="Not in a cave: it's on a table under a tent with a Dark Iron dwarf beside it (37.8, 49.6)."},
 	{n="A Study of the Light",                             z=1423, x=71.8, y=48.2, place="Light's Hope Chapel", alt={{x=81.7, y=57.8}}},
 	{n="A Web of Lies: Debunking Myths and Legends",       z=1417, x=73.6, y=65.2, place="Witherbark Village"},
-	{n="Archmage Antonidas: The Unabridged Autobiography", z=1455, x=75.7, y=10.5, place="Hall of Explorers"},
+	{n="Archmage Antonidas: The Unabridged Autobiography", z=1455, x=75.7, y=10.5, place="Hall of Explorers", town="Alliance"},
 	{n="Archmage Theocritus's Research Journal",           z=1429, x=65.4, y=70.1, place="Tower of Azora"},
-	{n="Ataeric: On Arcane Curiosities",                   z=1421, x=43.4, y=41.2, place="Sepulcher"},
+	{n="Ataeric: On Arcane Curiosities",                   z=1421, x=43.4, y=41.2, place="Sepulcher", town="Horde"},
 	{n="Basilisks: Should Petrification be Feared?",       z=1434, x=41.4, y=50.9},
 	{n="Bewitchments and Glamours",                        z=1436, x=45.4, y=70.5, place="Moonbrook"},
 	{n="Conjurer's Codex",                                 z=1419, x=55.3, y=32.2},
@@ -56,18 +58,20 @@ B.BOOKS = {
 		underground="the crypt above the dwarf camp",
 		note="Start climbing at 56.0, 45.0 and go up to the small dwarf camp: the crypt is right above it. The book is the Scrolls beside two skeletons inside."},
 	{n="Necromancy 101",                                   z=1422, x=69.4, y=72.8, place="Caer Darrow"},
-	{n="Rumi of Gnomeregan: The Collected Works",          z=1432, x=35.6, y=48.9, place="Thelsamar", alt={{z=1436, x=52.7, y=53.8}}},
+	{n="Rumi of Gnomeregan: The Collected Works",          z=1432, x=35.6, y=48.9, place="Thelsamar", town="Alliance", alt={{z=1436, x=52.7, y=53.8}}},
 	{n="Runes of the Sorcerer-Kings",                      z=1432, x=77.5, y=14.1, place="Mo'grosh Stronghold", underground="Mo'grosh Stronghold"}, -- ogre caves (wiki)
 	{n="Sanguine Sorcery",                                 z=1435, x=70.1, y=51.8, place="Temple of Atal'Hakkar exterior"},
 	{n="Scourge: Undead Menace or Misunderstood?",         z=1423, x=26.6, y=14.9, place="Stratholme exterior", alt={{x=31.2, y=21.0}}},
 	{n="Stonewrought Design",                              z=1427, x=34, y=74, place="Center Vault, Blackrock Mountain",
 		underground="Blackrock Mountain (outside the dungeons)", entrance={x=34, y=74},
 		note="Not in a dungeon. Go to the big Center Vault, then down one floor: the book is on the large platform in the middle of the room, next to Franclorn Forgewright's tomb."},
-	{n="The Apothecary's Metaphysical Primer",             z=1420, x=59.5, y=52.3, place="Brill"},
+	{n="The Apothecary's Metaphysical Primer",             z=1420, x=59.5, y=52.3, place="Brill", town="Horde",
+		note="Inside the Brill alchemy shop: the Apothecary Society Primer on the shelf next to Apothecary Johaan. Alliance players have to slip past the Brill guards."},
 	{n="The Dalaran Digest, Vol. 23",                      z=1421, x=63.5, y=63.1, place="Amber Mill"},
 	{n="The Knight and the Lady",                          z=1423, x=47.3, y=42.2, place="Blackwood Lake", alt={{x=54.5, y=51.2}}},
 	{n="Undead Potatoes",                                  z=1422, x=38.3, y=54.6, place="Felstone Field"},
-	{n="Venomous Journeys",                                z=1425, x=36.0, y=72.8, place="Shadra'Alor"},
+	{n="Venomous Journeys",                                z=1425, x=36.0, y=72.8, place="Shadra'Alor",
+		note="Not inside a temple: it's behind the half-circle wall at the first pyramid on your left as you enter Shadra'Alor. A troll stands on the wall; if you can't kill it, pull it from the pyramid platform above, then drop onto the wall beside the book and loot it through the wall."},
 	-- Kalimdor
 	{n="Arcanic Systems Manual",                           z=1413, x=56.3, y=8.8,  place="Sludge Fen"},
 	{n="Baxtan: On Destructive Magics",                    z=1413, x=62.7, y=36.3, place="Ratchet"},
@@ -81,7 +85,7 @@ B.BOOKS = {
 	{n="Northern Kalimdor - A Comprehensive Guide",        z=1448, x=65.2, y=3.2,  place="Timbermaw Hold", underground="Timbermaw Hold tunnel"},
 	{n="RwlRwlRwlRwl!",                                    z=1445, x=57.2, y=20.8, place="Witch Hill"},
 	{n="Secrets of the Dreamers",                          z=1413, x=46.0, y=36.5, place="Wailing Caverns exterior", underground="Wailing Caverns outer cave"},
-	{n="The Lessons of Ta'zo",                             z=1454, x=38.7, y=78.4, place="Valley of Spirits"},
+	{n="The Lessons of Ta'zo",                             z=1454, x=38.7, y=78.4, place="Valley of Spirits", town="Horde"},
 	{n="The Liminal and the Arcane",                       z=1444, x=50.6, y=15.7, place="Jademir Lake"},
 }
 

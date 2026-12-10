@@ -39,6 +39,11 @@ local function count(item, includeBank)
 	return ok and type(n) == "number" and n or 0
 end
 
+-- True if the book sits in the other faction's guarded town (book.town).
+function T.Hostile(book)
+	return book.town ~= nil and book.town ~= UnitFactionGroup("player")
+end
+
 function T.State(book)
 	if B.char.turnedIn[book.n] or questDone(book.quest) then return "done" end
 	if count(book.item, true) > 0 then return "held" end
