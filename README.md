@@ -15,7 +15,7 @@ A WoW Forever addon for the 40 library books you hand in to the librarians (Gari
 - **Underground books:** books down in a cave, crypt or tunnel say so in the list, with the entrance coordinates. Outside, the pin points at the entrance; inside, it points at the book. Loot one underground and Bookworm learns the entrance from where you last stood outside.
 - **Rewards tab:** the rewards at 10, 20, 25 and 35 books, as real items: mouse over for stats, Ctrl+click to try one on, Shift+click to link it.
 - **Ignore list:** click Ignore on a book you don't want and it leaves the list, map and compass for the Ignored tab, where Restore brings it back.
-- **Hints for tricky books:** directions for hard-to-find ones (a crypt up a hill, a caged book that's probably not worth it).
+- **Directions for tricky books:** books with extra directions get an **Info** button in the list. Hover for the directions, or click to keep them open in a small window while you walk there (a crypt up a hill, a book behind a troll-guarded wall, a caged book that's probably not worth it).
 
 ## Commands
 
@@ -29,4 +29,4 @@ A WoW Forever addon for the 40 library books you hand in to the librarians (Gari
 
 Book names, zones, places, coordinates, librarians and rewards come from [warcraft.wiki.gg](https://warcraft.wiki.gg/wiki/Library_book), used under the [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) licence. That data (`FreeBooks.lua`) stays under CC BY-SA 4.0. The rest of the addon is MIT licensed (see `LICENSE`).
 
-The directions for hard-to-find books (the caged book, the Badlands crypt, the two Blackrock Mountain books, the Searing Gorge tent) are written in our own words from [Conquest Capped's WoW Forever library book guide](https://conquestcapped.com/guides/wow-forever/wow-forever-library-books/).
+The directions for hard-to-find books (the caged book, the Badlands crypt, the Blackrock Mountain books, Shadra'Alor, Brill, Mathystra and others) are written in our own words from [Conquest Capped's WoW Forever library book guide](https://conquestcapped.com/guides/wow-forever/wow-forever-library-books/).

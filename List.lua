@@ -29,6 +29,7 @@ local GREY = "|cff999999"
 
 -- The Ignore / Restore button at the right of each book's row.
 local ROW_BUTTON_W, ROW_BUTTON_H = 74, 20
+local INFO_BUTTON_W = 50 -- the Info button, left of Ignore / Restore, on books with a note
 
 local function coords(s)
 	if s.dungeon then return "In Dungeon: " .. s.dungeon end
@@ -342,9 +343,6 @@ local function build(near, tab)
 			out[#out + 1] = "    " .. bookColour .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
 				.. (hostile and ("  |cffff2020(" .. book.town .. " town, guarded)|r") or "")
 			if tab == "needed" or tab == "ignored" then rowBook[#out] = book end
-			if book.note and tab ~= "done" then
-				out[#out + 1] = "        |cffff8040" .. book.note .. "|r"
-			end
 		end
 		out[#out + 1] = ""
 	end
@@ -356,7 +354,72 @@ end
 -- Ignore / Restore button on its right.
 -- ---------------------------------------------------------------------------
 local listFrame -- holds every line and button; hidden on the Rewards tab
-local lineStrings, rowButtons = {}, {}
+local lineStrings, rowButtons, infoButtons = {}, {}, {}
+
+-- The Info window: one book's directions, kept open while you walk there.
+-- Clicking the same book's Info again closes it.
+local infoFrame
+local function showInfo(book)
+	if not infoFrame then
+		local f = CreateFrame("Frame", "BookwormInfoFrame", UIParent, "ButtonFrameTemplate")
+		pcall(ButtonFrameTemplate_HidePortrait, f)
+		f:SetFrameStrata("DIALOG")
+		f:SetClampedToScreen(true)
+		f:EnableMouse(true)
+		f:SetMovable(true)
+		f:RegisterForDrag("LeftButton")
+		f:SetScript("OnDragStart", f.StartMoving)
+		f:SetScript("OnDragStop", f.StopMovingOrSizing)
+		f:SetPoint("LEFT", frame, "RIGHT", 8, 0)
+		f.where = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		f.where:SetPoint("TOPLEFT", f.Inset, "TOPLEFT", 12, -12)
+		f.where:SetPoint("RIGHT", f.Inset, "RIGHT", -12, 0)
+		f.where:SetJustifyH("LEFT")
+		f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		f.text:SetPoint("TOPLEFT", f.where, "BOTTOMLEFT", 0, -10)
+		f.text:SetPoint("RIGHT", f.Inset, "RIGHT", -12, 0)
+		f.text:SetJustifyH("LEFT")
+		f.text:SetSpacing(2)
+		f:SetWidth(340)
+		f:Hide()
+		table.insert(UISpecialFrames, "BookwormInfoFrame") -- Escape closes it
+		infoFrame = f
+	end
+	local f = infoFrame
+	if f:IsShown() and f.book == book then f:Hide(); return end
+	f.book = book
+	f:SetTitle(book.n)
+	local T = B.Tracker
+	local spots = {}
+	for _, s in ipairs(T.Spots(book)) do spots[#spots + 1] = T.ZoneName(s.z) .. " " .. coords(s) end
+	f.where:SetText((book.place and (book.place .. "\n") or "") .. table.concat(spots, "  or  "))
+	f.text:SetText(book.note or "")
+	f:SetHeight(f.where:GetStringHeight() + f.text:GetStringHeight() + 110)
+	f:Show()
+end
+
+local function infoButtonTooltip(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	GameTooltip:SetText(self.book.n, 1, 1, 1, 1, true)
+	GameTooltip:AddLine(self.book.note, 1, 0.5, 0.25, true)
+	GameTooltip:AddLine("Click to keep these directions open.", 0.6, 0.6, 0.6, true)
+	GameTooltip:Show()
+end
+
+local function getInfoButton(i)
+	local b = infoButtons[i]
+	if b then return b end
+	b = CreateFrame("Button", nil, listFrame, "UIPanelButtonTemplate")
+	b:SetSize(INFO_BUTTON_W, ROW_BUTTON_H)
+	b:SetNormalFontObject("GameFontNormalSmall")
+	b:SetHighlightFontObject("GameFontHighlightSmall")
+	b:SetText("Info")
+	b:SetScript("OnClick", function(self) GameTooltip:Hide(); showInfo(self.book) end)
+	b:SetScript("OnEnter", infoButtonTooltip)
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	infoButtons[i] = b
+	return b
+end
 
 local function rowButtonTooltip(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -390,7 +453,7 @@ end
 -- Lays the lines out top to bottom; returns the height used.
 local function renderLines(lines, rowBook, tab)
 	local fullW = WIDTH - 60
-	local y, used = 0, 0
+	local y, used, usedInfo = 0, 0, 0
 	for i, line in ipairs(lines) do
 		local fs = lineStrings[i]
 		if not fs then
@@ -399,7 +462,7 @@ local function renderLines(lines, rowBook, tab)
 			lineStrings[i] = fs
 		end
 		local book = rowBook[i]
-		fs:SetWidth(book and (fullW - ROW_BUTTON_W - 8) or fullW)
+		fs:SetWidth(book and (fullW - ROW_BUTTON_W - INFO_BUTTON_W - 12) or fullW)
 		fs:ClearAllPoints()
 		fs:SetPoint("TOPLEFT", listFrame, "TOPLEFT", 0, -y - (book and 4 or 0))
 		fs:SetText(line == "" and " " or line)
@@ -413,12 +476,21 @@ local function renderLines(lines, rowBook, tab)
 			b:ClearAllPoints()
 			b:SetPoint("TOPRIGHT", listFrame, "TOPRIGHT", 0, -y)
 			b:Show()
+			if book.note then
+				usedInfo = usedInfo + 1
+				local info = getInfoButton(usedInfo)
+				info.book = book
+				info:ClearAllPoints()
+				info:SetPoint("TOPRIGHT", b, "TOPLEFT", -4, 0)
+				info:Show()
+			end
 			h = math.max(h + 4, ROW_BUTTON_H)
 		end
 		y = y + h + 3
 	end
 	for i = #lines + 1, #lineStrings do lineStrings[i]:Hide() end
 	for i = used + 1, #rowButtons do rowButtons[i]:Hide() end
+	for i = usedInfo + 1, #infoButtons do infoButtons[i]:Hide() end
 	return y
 end
 
