@@ -74,6 +74,15 @@ end
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function()
+	-- Drop the books only the other faction can get (book.faction).
+	local mine = UnitFactionGroup("player")
+	if mine == "Alliance" or mine == "Horde" then
+		local kept = {}
+		for _, book in ipairs(B.BOOKS) do
+			if not book.faction or book.faction == mine then kept[#kept + 1] = book end
+		end
+		B.BOOKS = kept
+	end
 	initDB()
 	B.Tracker.Init()
 	B.Pins.Init()

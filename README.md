@@ -1,6 +1,6 @@
 # Bookworm
 
-A WoW Forever addon for the 40 library books you hand in to the librarians (Garion Wendell in Stormwind's Mage Tower, Owen Thadd in Undercity's Magic Quarter).
+A WoW Forever addon for the library books (38 for each faction: four of the 40 are one faction only) you hand in to the librarians (Garion Wendell in Stormwind's Mage Tower, Owen Thadd in Undercity's Magic Quarter).
 
 ## What it does
 
