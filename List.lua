@@ -194,7 +194,9 @@ local function updateRewards()
 		elseif have + held >= r.books then
 			status = "|cffffd100hand in the books you're carrying to reach it|r"
 		else
-			status = GREY .. (r.books - have) .. " more to go|r"
+			-- books you're carrying count: they only need handing in
+			status = GREY .. (r.books - have - held) .. " more to find"
+				.. (held > 0 and (", plus the " .. held .. " you're carrying") or "") .. "|r"
 		end
 		row.title:ClearAllPoints()
 		row.title:SetPoint("TOPLEFT", rewardsPanel, "TOPLEFT", 0, y)

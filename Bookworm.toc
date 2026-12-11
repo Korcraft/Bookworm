@@ -4,7 +4,7 @@
 ## Notes: Library books: zone alerts for books you still need, a list, and Wayfinder compass markers.
 ## IconTexture: Interface\AddOns\Bookworm\Textures\Book.png
 ## Author: Korcraft
-## Version: 1.4.0
+## Version: 1.4.1
 ## SavedVariables: BookwormDB
 ## OptionalDeps: Wayfinder
 
