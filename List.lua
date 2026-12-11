@@ -342,6 +342,7 @@ local function build(near, tab)
 			local bookColour = (book.skip and GREY) or (hostile and "|cffff2020") or colour
 			out[#out + 1] = "    " .. bookColour .. book.n .. "|r   " .. GREY .. table.concat(spots, "  or  ") .. "|r"
 				.. (hostile and ("  |cffff2020(" .. book.town .. " town, guarded)|r") or "")
+				.. (book.skip and ("  |cffff8040" .. T.SkipText(book) .. "|r") or "")
 			if tab == "needed" or tab == "ignored" then rowBook[#out] = book end
 		end
 		out[#out + 1] = ""
@@ -393,7 +394,8 @@ local function showInfo(book)
 	local spots = {}
 	for _, s in ipairs(T.Spots(book)) do spots[#spots + 1] = T.ZoneName(s.z) .. " " .. coords(s) end
 	f.where:SetText((book.place and (book.place .. "\n") or "") .. table.concat(spots, "  or  "))
-	f.text:SetText(book.note or "")
+	local skip = T.SkipText(book)
+	f.text:SetText((book.note or "") .. ((book.note and skip) and "\n\n" or "") .. (skip and ("|cffff8040" .. skip .. "|r") or ""))
 	f:SetHeight(f.where:GetStringHeight() + f.text:GetStringHeight() + 110)
 	f:Show()
 end
@@ -401,7 +403,9 @@ end
 local function infoButtonTooltip(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:SetText(self.book.n, 1, 1, 1, 1, true)
-	GameTooltip:AddLine(self.book.note, 1, 0.5, 0.25, true)
+	if self.book.note then GameTooltip:AddLine(self.book.note, 1, 0.5, 0.25, true) end
+	local skip = B.Tracker.SkipText(self.book)
+	if skip then GameTooltip:AddLine(skip, 1, 0.5, 0.25, true) end
 	GameTooltip:AddLine("Click to keep these directions open.", 0.6, 0.6, 0.6, true)
 	GameTooltip:Show()
 end
@@ -476,7 +480,7 @@ local function renderLines(lines, rowBook, tab)
 			b:ClearAllPoints()
 			b:SetPoint("TOPRIGHT", listFrame, "TOPRIGHT", 0, -y)
 			b:Show()
-			if book.note then
+			if book.note or book.skip then
 				usedInfo = usedInfo + 1
 				local info = getInfoButton(usedInfo)
 				info.book = book
@@ -547,6 +551,49 @@ local function setOrder(o)
 	refresh()
 end
 
+-- Stepping aside: when a game window (gossip, flight map, vendor, quest...)
+-- opens over the list, the list moves to its right, and goes back to where
+-- you put it when that window closes. Only reads which windows are open
+-- (GetUIPanel); the list stays a plain frame you can drag anywhere.
+local home        -- {left, top}: your spot, while the list is moved aside
+local leaveAlone  -- you dragged it while a window was open: stay put till it closes
+
+local function panelsRight()
+	if type(GetUIPanel) ~= "function" then return nil end
+	local right
+	for _, key in ipairs({ "left", "center", "right", "doublewide" }) do
+		local ok, p = pcall(GetUIPanel, key)
+		if ok and p and p ~= frame and p.IsShown and p:IsShown() and p.GetRight then
+			local r = p:GetRight()
+			if r then
+				r = r * p:GetEffectiveScale() / frame:GetEffectiveScale()
+				if not right or r > right then right = r end
+			end
+		end
+	end
+	return right
+end
+
+local function dodge()
+	if not frame or frame.moving then return end
+	local right = panelsRight()
+	if leaveAlone then
+		if not right then leaveAlone = nil end
+		return
+	end
+	local left = home and home[1] or frame:GetLeft()
+	if not left then return end
+	if right and left < right + 8 then
+		if not home then home = { frame:GetLeft(), frame:GetTop() } end
+		frame:ClearAllPoints()
+		frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right + 8, home[2])
+	elseif home then
+		frame:ClearAllPoints()
+		frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", home[1], home[2])
+		home = nil
+	end
+end
+
 local function create()
 	frame = CreateFrame("Frame", "BookwormListFrame", UIParent, "ButtonFrameTemplate")
 	frame:SetSize(WIDTH, HEIGHT)
@@ -558,8 +605,16 @@ local function create()
 	frame:EnableMouse(true)
 	frame:SetMovable(true)
 	frame:RegisterForDrag("LeftButton")
-	frame:SetScript("OnDragStart", frame.StartMoving)
-	frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+	frame:SetScript("OnDragStart", function(self)
+		self.moving = true
+		self:StartMoving()
+	end)
+	frame:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		self.moving = false
+		home = nil -- where you dropped it is your spot now
+		leaveAlone = panelsRight() ~= nil
+	end)
 	frame:Hide()
 	table.insert(UISpecialFrames, "BookwormListFrame") -- Escape closes it
 
@@ -595,8 +650,33 @@ local function create()
 	scroll:SetScrollChild(content)
 
 	frame:HookScript("OnShow", refresh)
+	frame:HookScript("OnShow", dodge)
+	-- Out of the way while the world map is open (with its Info window), back
+	-- when the map closes if it was open before.
+	if WorldMapFrame then
+		WorldMapFrame:HookScript("OnShow", function()
+			if frame:IsShown() then
+				frame.hiddenForMap = true
+				frame:Hide()
+				if infoFrame and infoFrame:IsShown() then
+					infoFrame.hiddenForMap = true
+					infoFrame:Hide()
+				end
+			end
+		end)
+		WorldMapFrame:HookScript("OnHide", function()
+			if frame.hiddenForMap then
+				frame.hiddenForMap = nil
+				frame:Show()
+				if infoFrame and infoFrame.hiddenForMap then infoFrame:Show() end
+			end
+			if infoFrame then infoFrame.hiddenForMap = nil end
+		end)
+	end
 	-- Nearest first follows you as you move.
 	frame:HookScript("OnUpdate", function(self, elapsed)
+		self.dodgeSince = (self.dodgeSince or 0) + elapsed
+		if self.dodgeSince >= 0.2 then self.dodgeSince = 0; dodge() end
 		self.since = (self.since or 0) + elapsed
 		if self.since >= 2 then
 			self.since = 0

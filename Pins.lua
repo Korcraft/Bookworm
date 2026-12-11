@@ -1,5 +1,6 @@
 -- Bookworm: Pins.lua
--- Book icons for books you still need:
+-- Book icons for books you still need (and, in green, the ones you've found
+-- unless that's switched off):
 --   world map - only when the map shows that book's zone (not the continent)
 --   minimap   - books in the zone you're in; ones beyond the minimap's edge
 --               sit on the edge, dimmed, pointing the way
@@ -28,8 +29,11 @@ local function tooltip(self)
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", B.Tracker.ZoneName(s.z), s.x, s.y), 0.8, 0.8, 0.8)
 		if s.underground then GameTooltip:AddLine(B.Tracker.UndergroundText(s), 1, 0.5, 0.25) end
 	end
+	if self.found == "done" then GameTooltip:AddLine("Found and turned in", 0.4, 1, 0.4)
+	elseif self.found == "held" then GameTooltip:AddLine("Found: in your bags, hand it in", 0.4, 1, 0.4) end
 	if s.mine then GameTooltip:AddLine("Where you found it", 0.4, 1, 0.4)
 	elseif self.book.uncertain then GameTooltip:AddLine("Spot unconfirmed", 0.6, 0.6, 0.6) end
+	if self.book.skip then GameTooltip:AddLine(B.Tracker.SkipText(self.book), 1, 0.5, 0.25, true) end
 	if self.book.note then GameTooltip:AddLine(self.book.note, 0.6, 0.6, 0.6, true) end
 	GameTooltip:Show()
 end
@@ -44,6 +48,13 @@ local function makePin(parent, size)
 	pin:SetScript("OnEnter", tooltip)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	return pin
+end
+
+-- Found books are green and sit under the ones you still need.
+local function paintPin(pin, found, baseLevel)
+	pin.found = found
+	if found then pin.tex:SetVertexColor(0.3, 1, 0.3) else pin.tex:SetVertexColor(1, 1, 1) end
+	pin:SetFrameLevel(baseLevel - (found and 1 or 0))
 end
 
 -- The librarian's pin: his face (a 3D portrait of NPC lib.npc), with the book
@@ -89,13 +100,18 @@ local function showLibPin(pin, lib)
 	end
 end
 
--- Every spot (with coordinates) of every book you still need in zone z.
+-- Every spot (with coordinates) in zone z of every book you still need, plus
+-- the ones you've found (in your bags or turned in) unless that's switched
+-- off. found = "held" or "done" for those.
 local function spotsIn(z)
 	local out = {}
+	local keepFound = B.db.settings.foundPins
 	for _, book in ipairs(B.BOOKS) do
-		if B.Tracker.State(book) == "needed" then
+		local state = B.Tracker.State(book)
+		if state == "needed" or (keepFound and (state == "held" or state == "done")) then
+			local found = state ~= "needed" and state or nil
 			for _, s in ipairs(B.Tracker.Spots(book)) do
-				if s.z == z and s.x and s.y then out[#out + 1] = { book = book, spot = s } end
+				if s.z == z and s.x and s.y then out[#out + 1] = { book = book, spot = s, found = found } end
 			end
 		end
 	end
@@ -138,6 +154,7 @@ function P.RefreshMap()
 			end
 			pin.book, pin.spot = e.book, e.spot
 			pin:ClearAllPoints()
+			paintPin(pin, e.found, WorldMapFrame:GetFrameLevel() + 49)
 			local px, py = B.Tracker.PinXY(e.spot)
 			pin:SetPoint("CENTER", canvas, "TOPLEFT", px / 100 * w * scale, -py / 100 * h * scale)
 			pin:Show()
@@ -190,10 +207,9 @@ function P.UpdateMinimap()
 		miniLib, miniLibSpot = B.Tracker.LibrarianOn(z)
 	end
 	if #miniList == 0 and not miniLib then return hideAllMini() end
-	local pos = C_Map.GetPlayerMapPosition(z, "player")
+	local px, py = B.Tracker.PlayerPos(z)
 	local w, h = mapYards(z)
-	if not (pos and w) then return hideAllMini() end
-	local px, py = pos:GetXY()
+	if not (px and w) then return hideAllMini() end
 
 	local zoom = Minimap:GetZoom() or 0
 	local indoors = _G.IsIndoors and _G.IsIndoors()
@@ -209,7 +225,7 @@ function P.UpdateMinimap()
 	local cosF, sinF = math.cos(facing), math.sin(facing)
 
 	-- Puts pin at map spot (x, y in percent) relative to you; past the edge
-	-- it sits on the edge, dimmed.
+	-- it sits on the edge, dimmed (returns true then).
 	local function place(pin, x, y)
 		-- yards from you: +x east, +y south
 		local dx = (x / 100 - px) * w
@@ -228,6 +244,7 @@ function P.UpdateMinimap()
 		end
 		pin:ClearAllPoints()
 		pin:SetPoint("CENTER", Minimap, "CENTER", ox, oy)
+		return dist > edge
 	end
 
 	for i, e in ipairs(miniList) do
@@ -238,8 +255,10 @@ function P.UpdateMinimap()
 			miniPins[i] = pin
 		end
 		pin.book, pin.spot = e.book, e.spot
-		place(pin, B.Tracker.PinXY(e.spot))
-		pin:Show()
+		paintPin(pin, e.found, Minimap:GetFrameLevel() + 5)
+		-- found books only when they're in range: the edge is for the way to ones you need
+		local onEdge = place(pin, B.Tracker.PinXY(e.spot))
+		pin:SetShown(not (onEdge and e.found))
 	end
 	hideMini(#miniList + 1)
 

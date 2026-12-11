@@ -29,7 +29,13 @@
 -- faction: only this faction can get the book (the Conquest Capped guide marks
 --        it so); Bookworm drops it for the other faction at login, so they
 --        count out of 38
--- skip:  the note says to skip it: the list shows it in grey
+-- skip:  why it's probably not worth doing; shown right by the book (list row,
+--        pin, zone alert), and the list shows it in grey. note stays for
+--        where it is and how to get it
+-- unobtainable: with skip, the label says "Unobtainable on Forever" instead of
+--        "Probably skip"
+-- cont:  the book's spot given on the continent map {z, x, y} (caves with no map
+--        of their own); turned into zone coordinates at login, x, y is the fallback
 -- underground: the book is down in this cave, crypt or tunnel; x, y is the book
 --        itself, entrance = {x, y} the way in (nil = not known yet). Your own
 --        /bw entrance saves override it, and so does one learned when you
@@ -39,7 +45,8 @@ local B = Bookworm
 B.BOOKS = {
 	-- Eastern Kingdoms
 	{n="A Ludite's Guide to Caring for Your Demonic Pet", z=1435, x=61.5, y=22.6, place="Fallow Sanctuary",
-		skip=true, note="Probably skip: it's locked in a cage. The key (Rusted Cage Key) is a very rare drop from the Lost Ones nearby, and nobody has found a librarian turn-in for this book on Forever yet, so it may not count."},
+		skip="the cage key is a very rare drop, and no turn-in for it has been found on Forever",
+		note="Locked in a cage. The key (Rusted Cage Key) drops from the Lost Ones nearby."},
 	{n="A Mind of Metal",                                  z=1427, x=37.8, y=49.3, place="Tent in Searing Gorge",
 		note="Not in a cave: it's on a table under a tent with a Dark Iron dwarf beside it (37.8, 49.6)."},
 	{n="A Study of the Light",                             z=1423, x=71.8, y=48.2, place="Light's Hope Chapel", alt={{x=81.7, y=57.8}},
@@ -118,11 +125,12 @@ B.BOOKS = {
 	{n="RwlRwlRwlRwl!",                                    z=1445, x=57.2, y=20.8, place="Witch Hill",
 		note="On the eastern edge of the murloc camp: the Waterlogged Book on the ground."},
 	{n="Secrets of the Dreamers",                          z=1413, x=46.0, y=36.5, place="Wailing Caverns exterior", underground="Wailing Caverns outer cave",
-		note="Go into the cave at Lushwater Oasis that leads to Wailing Caverns and walk to the Cavern of Mists, the last room before the dungeon portal (about 52.8, 54.7 on the cave map). You don't need to enter the dungeon."},
+		entrance={x=46.0, y=36.5}, cont={z=1414, x=52.8, y=54.7},
+		note="Go into the cave at Lushwater Oasis that leads to Wailing Caverns and walk to the Cavern of Mists, the last room before the dungeon portal (52.8, 54.7 on the Kalimdor map, which is what your map shows in that cave). Loot the scrolls there. You don't need to enter the dungeon."},
 	{n="The Lessons of Ta'zo",                             z=1454, x=38.7, y=78.4, place="Valley of Spirits", town="Horde", faction="Horde",
 		note="Click the large tablet just before the Darkbriar Lodge sign to trace the Ta'zo mural: that gives you the book."},
-	{n="The Liminal and the Arcane", skip=true,           z=1444, x=50.6, y=15.7, place="Jademir Lake",
-		note="Probably skip: nobody has found this book on Forever, and its quest seems to have been removed."},
+	{n="The Liminal and the Arcane",                       z=1444, x=50.6, y=15.7, place="Jademir Lake",
+		unobtainable=true, skip="nobody has found this book on Forever, and its quest seems to have been removed"},
 }
 
 -- Where the books are handed in, by faction (warcraft.wiki.gg, "Garion Wendell"

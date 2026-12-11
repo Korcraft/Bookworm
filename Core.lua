@@ -17,6 +17,7 @@ local DEFAULTS = {
 	compass = true,       -- book markers on Wayfinder's compass
 	mapPins = true,       -- book pins on the world map (zone maps only)
 	minimapPins = true,   -- book pins on the minimap (your zone only)
+	foundPins = true,     -- books you've found stay on the map and minimap, in green
 }
 
 function B.Print(msg) print(B.CHAT .. msg) end
@@ -83,7 +84,34 @@ boot:SetScript("OnEvent", function()
 		end
 		B.BOOKS = kept
 	end
+	-- Books given on the continent map (book.cont): turn that into the zone's
+	-- own coordinates, so the pin sits on the book, not on the way in.
+	for _, book in ipairs(B.BOOKS) do
+		local c = book.cont
+		if c and C_Map.GetMapRectOnMap then
+			local ok, l, r, t, b = pcall(C_Map.GetMapRectOnMap, book.z, c.z)
+			if ok and l and r and t and b and r > l and b > t then
+				book.x = math.floor(((c.x / 100 - l) / (r - l)) * 1000 + 0.5) / 10
+				book.y = math.floor(((c.y / 100 - t) / (b - t)) * 1000 + 0.5) / 10
+			end
+		end
+	end
 	initDB()
+	-- Spots saved on a continent map (a cave with no map, before 1.2.1 fixed
+	-- that): move them onto the book's own zone map, so its pin shows there.
+	for _, book in ipairs(B.BOOKS) do
+		local s = BookwormDB.spots[book.n]
+		local info = s and s.z ~= book.z and C_Map.GetMapInfo(s.z)
+		if info and info.mapType <= ((Enum and Enum.UIMapType and Enum.UIMapType.Continent) or 2) and C_Map.GetMapRectOnMap then
+			local ok, l, r, t, b = pcall(C_Map.GetMapRectOnMap, book.z, s.z)
+			if ok and l and r and t and b and r > l and b > t then
+				local x, y = (s.x / 100 - l) / (r - l), (s.y / 100 - t) / (b - t)
+				if x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+					s.z, s.x, s.y = book.z, math.floor(x * 1000 + 0.5) / 10, math.floor(y * 1000 + 0.5) / 10
+				end
+			end
+		end
+	end
 	B.Tracker.Init()
 	B.Pins.Init()
 	B.Settings.Init()

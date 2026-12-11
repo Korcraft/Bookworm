@@ -6,7 +6,7 @@
 local B = Bookworm
 B.Settings = B.Settings or {}
 
-local WIDTH, HEIGHT = 440, 260
+local WIDTH, HEIGHT = 440, 284
 local PAD = 20
 local SYNC_INTERVAL = 0.5
 
@@ -49,14 +49,15 @@ local function buildContent(page)
 	makeCheckbox(page, -54, "Play a sound with alerts", "alertSound")
 	makeCheckbox(page, -78, "Remind me in Stormwind/Undercity when I'm carrying books", "librarianAlert")
 
-	makeHeader(page, -112, "Show books I still need")
+	makeHeader(page, -112, "Show the books")
 	makeCheckbox(page, -132, "On the world map (zone maps)", "mapPins", B.Pins.Refresh)
 	makeCheckbox(page, -156, "On the minimap (my zone)", "minimapPins", B.Pins.Refresh)
 	makeCheckbox(page, -180, "On Wayfinder's compass", "compass")
+	makeCheckbox(page, -204, "Keep books I've found on the maps, in green", "foundPins", B.Pins.Refresh)
 
 	local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
 	button:SetSize(140, 22)
-	button:SetPoint("TOPLEFT", PAD, -216)
+	button:SetPoint("TOPLEFT", PAD, -240)
 	button:SetText("Book List")
 	button:SetScript("OnClick", B.List.Toggle)
 end

@@ -51,6 +51,12 @@ function T.State(book)
 	return "needed"
 end
 
+-- The skip line shown right by a book (book.skip), or nil.
+function T.SkipText(book)
+	if not book.skip then return nil end
+	return (book.unobtainable and "Unobtainable on Forever: " or "Probably skip: ") .. book.skip
+end
+
 -- The Ignore / Unignore links in the list.
 function T.SetIgnored(book, on)
 	B.db.ignored[book.n] = on or nil
@@ -102,9 +108,60 @@ local function zoneOf(mapID)
 	return mapID
 end
 
+-- Where zone z sits on a bigger map (its continent), as 0-1 fractions:
+-- left, right, top, bottom. nil if the game can't say.
+local rectCache = {}
+local function rectOn(z, on)
+	local key = z .. ":" .. on
+	if rectCache[key] == nil then
+		local ok, l, r, t, b = pcall(C_Map.GetMapRectOnMap, z, on)
+		rectCache[key] = (ok and l and r and t and b and r > l and b > t) and { l, r, t, b } or false
+	end
+	return rectCache[key] or nil
+end
+
+-- Some caves (Wailing Caverns' outer cave) have no map of their own: the
+-- game puts you on the whole continent map in there. Then you count as
+-- still in the zone you were last in, if you're inside its edges.
+local lastRealZone
+local function isContinent(mapID)
+	local info = C_Map.GetMapInfo(mapID)
+	local continentType = Enum and Enum.UIMapType and Enum.UIMapType.Continent or 2
+	return info and info.mapType <= continentType
+end
+
+-- Your position on zone z's map (0-1), worked out from the continent map
+-- when the game gives no position on z itself.
+function T.PlayerPos(z)
+	local pos = z and C_Map.GetPlayerMapPosition(z, "player")
+	if pos then
+		local x, y = pos:GetXY()
+		if x and y and not (x == 0 and y == 0) then return x, y end
+	end
+	local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+	if not (z and map and map ~= z) then return nil end
+	local cpos = C_Map.GetPlayerMapPosition(map, "player")
+	local rect = cpos and rectOn(z, map)
+	if not rect then return nil end
+	local cx, cy = cpos:GetXY()
+	if not (cx and cy) then return nil end
+	return (cx - rect[1]) / (rect[2] - rect[1]), (cy - rect[3]) / (rect[4] - rect[3])
+end
+
 local function currentZone()
 	local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-	return map and zoneOf(map), map
+	local z = map and zoneOf(map)
+	if z and isContinent(z) then
+		lastRealZone = lastRealZone or (B.db and B.db.lastZone)
+		if lastRealZone and lastRealZone ~= z then
+			local x, y = T.PlayerPos(lastRealZone)
+			if x and x >= -0.02 and x <= 1.02 and y >= -0.02 and y <= 1.02 then return lastRealZone, map end
+		end
+	elseif z then
+		lastRealZone = z
+		if B.db then B.db.lastZone = z end -- survives a /reload in the cave
+	end
+	return z, map
 end
 T.CurrentZone = currentZone
 
@@ -272,6 +329,7 @@ function T.ZoneAlert(force)
 	for _, e in ipairs(list) do
 		print("   " .. e.book.n .. "  |cffffd100" .. spotText(e.spot) .. "|r"
 			.. (e.book.uncertain and not e.spot.mine and " |cff999999(spot unconfirmed)|r" or "")
+			.. (e.book.skip and ("  |cffff8040" .. T.SkipText(e.book) .. "|r") or "")
 			.. (e.book.note and ("  |cff999999" .. e.book.note .. "|r") or ""))
 	end
 end
@@ -440,10 +498,11 @@ end
 local function recordSpot(book)
 	local z, map = currentZone()
 	if not z then return end
-	local pos = C_Map.GetPlayerMapPosition(z, "player")
-	if not pos and map then pos = C_Map.GetPlayerMapPosition(map, "player"); z = map end
-	if not pos then return end
-	local x, y = pos:GetXY()
+	local x, y = T.PlayerPos(z)
+	if not x and map then
+		local pos = C_Map.GetPlayerMapPosition(map, "player")
+		if pos then x, y = pos:GetXY(); z = map end
+	end
 	if not (x and y) or (x == 0 and y == 0) then return end
 	B.db.spots[book.n] = { z = z, x = math.floor(x * 1000 + 0.5) / 10, y = math.floor(y * 1000 + 0.5) / 10,
 		date = date("%Y-%m-%d") }
@@ -461,9 +520,7 @@ local ENTRANCE_MIN_DIST = 1.0 -- map percent
 local function noteOutside()
 	if not (_G.IsIndoors and not _G.IsIndoors()) then return end
 	local z = currentZone()
-	local pos = z and C_Map.GetPlayerMapPosition(z, "player")
-	if not pos then return end
-	local x, y = pos:GetXY()
+	local x, y = T.PlayerPos(z)
 	if not (x and y) or (x == 0 and y == 0) then return end
 	lastOutside[z] = { x = x * 100, y = y * 100 }
 end
@@ -483,9 +540,7 @@ end
 -- book in this zone you haven't turned in. /bw entrance clear forgets it.
 function T.SaveEntrance(clear)
 	local z = currentZone()
-	local pos = z and C_Map.GetPlayerMapPosition(z, "player")
-	local px, py
-	if pos then px, py = pos:GetXY() end
+	local px, py = T.PlayerPos(z)
 	if not (px and py) or (px == 0 and py == 0) then
 		B.Print("can't read your position here - try again outside, at the entrance.")
 		return
@@ -654,6 +709,11 @@ function T.Debug()
 	local lines = {
 		"Bookworm debug " .. date("%Y-%m-%d %H:%M"),
 		"map now: " .. tostring(map) .. " -> zone " .. tostring(z) .. " (" .. (z and T.ZoneName(z) or "?") .. ")",
+		(function()
+			local px, py = T.PlayerPos(z)
+			return "your spot on that zone: " .. (px and string.format("%.1f, %.1f", px * 100, py * 100) or "unknown")
+				.. "; indoors: " .. tostring(_G.IsIndoors and _G.IsIndoors() and true or false)
+		end)(),
 		"Wayfinder compass hook: " .. tostring(Wayfinder ~= nil and Wayfinder.RegisterCompassProvider ~= nil),
 		"turned in: " .. T.Count() .. "/" .. #B.BOOKS .. "; quest IDs known " .. quests .. ", item IDs known " .. items,
 		"completed quests whose title hasn't loaded yet: " .. tostring(T.titlesPending),
