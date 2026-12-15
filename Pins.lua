@@ -25,9 +25,14 @@ local function tooltip(self)
 	if s.dungeon then
 		GameTooltip:AddLine("In Dungeon: " .. s.dungeon, 1, 0.5, 0.25)
 		GameTooltip:AddLine("This pin marks the way in.", 0.8, 0.8, 0.8)
+	elseif s.underground then
+		local px, py, atEntrance = B.Tracker.PinXY(s)
+		GameTooltip:AddLine("Underground: " .. s.underground, 1, 0.5, 0.25)
+		GameTooltip:AddLine(string.format("This pin shows the %s: %s %.1f, %.1f",
+			atEntrance and "cave entrance" or "book", B.Tracker.ZoneName(s.z), px, py), 1, 0.5, 0.25)
+		if atEntrance then GameTooltip:AddLine("Book: " .. (s.at or string.format("%.1f, %.1f", s.x, s.y)), 1, 1, 1) end
 	else
 		GameTooltip:AddLine(string.format("%s %.1f, %.1f", B.Tracker.ZoneName(s.z), s.x, s.y), 0.8, 0.8, 0.8)
-		if s.underground then GameTooltip:AddLine(B.Tracker.UndergroundText(s), 1, 0.5, 0.25) end
 	end
 	if self.found == "done" then GameTooltip:AddLine("Found and turned in", 0.4, 1, 0.4)
 	elseif self.found == "held" then GameTooltip:AddLine("Found: in your bags, hand it in", 0.4, 1, 0.4) end

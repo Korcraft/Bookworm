@@ -40,6 +40,12 @@
 --        itself, entrance = {x, y} the way in (nil = not known yet). Your own
 --        /bw entrance saves override it, and so does one learned when you
 --        loot the book underground (your last outdoor spot in the zone).
+--        While you're outdoors the pin sits on the entrance and says so; the
+--        list and tooltips give the book's own spot as well.
+-- at:    the book's spot on the cave's own map {map = name, x, y}, for caves
+--        where x, y can only be the way in (Blackrock Mountain). Shown as text.
+--        An underground book whose x, y equals its entrance and has no at
+--        says its spot isn't known yet (Bookworm saves it when you loot it).
 
 local B = Bookworm
 B.BOOKS = {
@@ -73,7 +79,7 @@ B.BOOKS = {
 	{n="Goaz Scrolls",                                     z=1437, x=33.6, y=47.9, place="Whelgar's Excavation Site",
 		note="Hug the right side as you go in and go down to the lowest level of the dig: the Scrolls are inside an urn."},
 	{n="Magma or Lava?",                                   z=1427, x=34, y=74, place="Below the Center Vault, Blackrock Mountain",
-		underground="Blackrock Mountain (outside the dungeons)", entrance={x=34, y=74},
+		underground="Blackrock Mountain (outside the dungeons)", entrance={x=34, y=74}, at={map="Blackrock Mountain", x=48.4, y=63.6},
 		note="Not in a dungeon. From the Center Vault, pass the summoning stone and go down the chain. Before Lothos Riftwaker, take the doorway on your right and hug the right wall: the book is on the platform ahead (48.4, 63.6 on the Blackrock Mountain map)."},
 	{n="Mummies: A Guide to the Unsavory Undead",          z=1418, x=56.7, y=39.9, place="Crypt above the dwarf camp",
 		underground="the crypt above the dwarf camp",

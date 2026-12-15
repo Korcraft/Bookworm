@@ -68,16 +68,36 @@ end
 -- list's spot plus any alternatives. Coordinates are map percent.
 -- Underground books also carry the cave's name and its entrance (yours from
 -- /bw entrance first, else the data's).
+-- The book's own spot as text, for underground books (the pin may be on the
+-- way in): "48.4, 63.6 on the Blackrock Mountain map".
+local function bookAtText(book, mine, entrance)
+	local function on(z, x, y, mapName)
+		return string.format("%.1f, %.1f", x, y)
+			.. ((mapName or z ~= book.z) and (" on the " .. (mapName or T.ZoneName(z)) .. " map") or "")
+	end
+	if mine then return on(mine.z, mine.x, mine.y) .. " (where you found it)" end
+	if book.at then return on(nil, book.at.x, book.at.y, book.at.map) end
+	if book.cont then return on(book.cont.z, book.cont.x, book.cont.y) end
+	if entrance and entrance.x == book.x and entrance.y == book.y then
+		return "spot not known yet (saved when you loot it)"
+	end
+	return on(book.z, book.x, book.y)
+end
+
 function T.Spots(book)
 	local saved = B.db.entrances[book.n]
 	local underground = book.underground or (saved and (book.place or "cave"))
 	local entrance = saved or book.entrance
 	local mine = B.db.spots[book.n]
 	if mine then
-		return { { z = mine.z, x = mine.x, y = mine.y, mine = true, underground = underground, entrance = entrance } }
+		-- the entrance is on the book's zone map; a spot saved on another map
+		-- (a cave with its own map) has no way in on that map
+		local e = (mine.z == book.z) and entrance or nil
+		return { { z = mine.z, x = mine.x, y = mine.y, mine = true, underground = underground, entrance = e,
+			at = underground and bookAtText(book, mine) } }
 	end
 	local list = { { z = book.z, x = book.x, y = book.y, dungeon = book.dungeon,
-		underground = underground, entrance = entrance } }
+		underground = underground, entrance = entrance, at = underground and bookAtText(book, nil, entrance) } }
 	for _, a in ipairs(book.alt or {}) do
 		list[#list + 1] = { z = a.z or book.z, x = a.x, y = a.y }
 	end
@@ -258,11 +278,14 @@ local function neededIn(z)
 	return out
 end
 
--- "Underground: Dawning Wood Catacombs, entrance 24.0, 35.0"
+-- "Underground: Wailing Caverns outer cave. Map pin: the cave entrance,
+-- 46.0, 36.5. Book: 52.8, 54.7 on the Kalimdor map"
 function T.UndergroundText(s)
 	if not s.underground then return nil end
-	return "Underground: " .. s.underground .. ", entrance "
-		.. (s.entrance and string.format("%.1f, %.1f", s.entrance.x, s.entrance.y) or "not known")
+	return "Underground: " .. s.underground .. ". "
+		.. (s.entrance and string.format("Map pin: the cave entrance, %.1f, %.1f. ", s.entrance.x, s.entrance.y)
+			or "Entrance not known. ")
+		.. "Book: " .. (s.at or string.format("%.1f, %.1f", s.x, s.y))
 end
 
 -- Where a book's pin goes: an underground book with a known entrance points
@@ -680,7 +703,8 @@ local function compassMarkers(uiMapID)
 					local px, py, atEntrance = T.PinXY(s)
 					list[#list + 1] = { x = px / 100, y = py / 100, texture = B.ICON, showDistance = true,
 						tooltip = "Book: " .. book.n .. (s.dungeon and (" (In Dungeon: " .. s.dungeon .. ")") or "")
-							.. (atEntrance and (" - entrance to " .. s.underground) or "") }
+							.. (atEntrance and (" - this marks the cave entrance (" .. s.underground .. "); book: "
+								.. (s.at or "inside")) or "") }
 				end
 			end
 		end
