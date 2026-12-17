@@ -4,7 +4,7 @@ A WoW Forever addon for the library books (38 for each faction: four of the 40 a
 
 ## What it does
 
-- **Zone alert:** when you enter a zone with a book you still need, you get a message, a sound and the book's spot in chat.
+- **Zone alert:** when you enter a zone with a book you still need, you get an on-screen message, a sound and the same line in chat (`/bw zone` lists the spots and directions).
 - **Librarian reminder:** reach Stormwind or Undercity carrying books and it tells you which ones to hand in.
 - **Map and minimap pins** for the books you still need. The world map shows them on zone maps only; the minimap shows the ones in your zone.
 - **Wayfinder compass:** with [Wayfinder](https://github.com/Korcraft/Wayfinder) installed, books also show on its compass HUD.
@@ -22,7 +22,7 @@ A WoW Forever addon for the library books (38 for each faction: four of the 40 a
 
 - `/bw` - settings (also under Options > AddOns > Bookworm)
 - `/bw list` - the book list
-- `/bw zone` - books you still need in this zone
+- `/bw zone` - books you still need in this zone, with their spots and directions
 - `/bw debug` - what Bookworm sees right now
 - `/bw entrance` - stand at a cave entrance to save it as the way in to the nearest book (`/bw entrance clear` to forget it)
 

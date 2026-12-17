@@ -347,8 +347,16 @@ function T.ZoneAlert(force)
 		if force then B.Print("no books you still need in " .. T.ZoneName(z) .. ".") end
 		return
 	end
-	onScreen(#list .. (#list == 1 and " book" or " books") .. " to find in " .. T.ZoneName(z))
-	B.Print(#list .. (#list == 1 and " book" or " books") .. " to find in " .. T.ZoneName(z) .. ":")
+	local text = #list .. (#list == 1 and " book" or " books") .. " to find in " .. T.ZoneName(z)
+	if not force then
+		-- entering a zone: the on-screen warning plus the same line in chat
+		onScreen(text)
+		B.Print(text)
+		return
+	end
+	-- /bw zone: the full list, with spots and notes
+	onScreen(text)
+	B.Print(text .. ":")
 	for _, e in ipairs(list) do
 		print("   " .. e.book.n .. "  |cffffd100" .. spotText(e.spot) .. "|r"
 			.. (e.book.uncertain and not e.spot.mine and " |cff999999(spot unconfirmed)|r" or "")
