@@ -115,7 +115,7 @@ B.BOOKS = {
 	{n="Demons and You",                                   z=1443, x=55.1, y=26.2, place="Thunder Axe Fortress",
 		note="In the large building in the inner ring of the fortress: the Mysterious Book on a bench against the wall. The room is full of casters, so it's hard below level 30."},
 	{n="Everyday Etiquette",                               z=1447, x=20.8, y=62.0, place="Haldarr Encampment",
-		note="North of the flight path towards the ruins: on a crate beside a hut in the Haldarr Encampment. You can grab it without pulling anything."},
+		note="North of the flight path towards the ruins: on a crate beside a hut in the Haldarr Encampment."},
 	{n="Fury of the Land",                                 z=1442, x=74.4, y=85.7, place="Camp Aparaje",
 		note="In the tent next to the big totem on the east side of the camp: the Scrolls on top of a barrel."},
 	{n="Geomancy: The Stone-Cold Truth",                   z=1441, x=34.4, y=40.1, place="Darkcloud Pinnacle",
