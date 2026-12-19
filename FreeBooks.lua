@@ -80,7 +80,7 @@ B.BOOKS = {
 		note="Hug the right side as you go in and go down to the lowest level of the dig: the Scrolls are inside an urn."},
 	{n="Magma or Lava?",                                   z=1427, x=34, y=74, place="Below the Center Vault, Blackrock Mountain",
 		underground="Blackrock Mountain (outside the dungeons)", entrance={x=34, y=74}, at={map="Blackrock Mountain", x=48.4, y=63.6},
-		note="Not in a dungeon. From the Center Vault, pass the summoning stone and go down the chain. Before Lothos Riftwaker, take the doorway on your right and hug the right wall: the book is on the platform ahead (48.4, 63.6 on the Blackrock Mountain map)."},
+		note="Not in a dungeon. Same start as Stonewrought Design: from the summoning stone, go through the door on the right of the lobby and down the ramp into the Molten Span. Turn left, get on the chain and turn right. On the middle platform, take one of the doorways and run down a few flights of stairs to the tomb room. Carry on through that room and out to the spiral ramp on the outside of the inner platform. Follow the ramp down until you reach a chain, and go down the chain. At the bottom, to the left of the building, go up the half flight of stairs, turn right straight away, then left inside the room: the book is there (48.4, 63.6 on the Blackrock Mountain map)."},
 	{n="Mummies: A Guide to the Unsavory Undead",          z=1418, x=56.7, y=39.9, place="Crypt above the dwarf camp",
 		underground="the crypt above the dwarf camp",
 		note="Start climbing at 56.0, 45.0 and go up to the small dwarf camp: the crypt is right above it. The book is the Scrolls beside two skeletons inside."},
