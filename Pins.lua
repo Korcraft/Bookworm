@@ -108,6 +108,19 @@ end
 -- Every spot (with coordinates) in zone z of every book you still need, plus
 -- the ones you've found (in your bags or turned in) unless that's switched
 -- off. found = "held" or "done" for those.
+-- Books that share a spot (both Blackrock Mountain books) would sit exactly on
+-- top of each other, the top one hiding the other. The 2nd pin at a spot moves
+-- right by `step` pixels, the 3rd left, the 4th further right, and so on.
+-- seen: a table kept for one drawing pass.
+local function spread(seen, x, y, step)
+	local key = string.format("%.1f:%.1f", x, y)
+	local n = seen[key] or 0
+	seen[key] = n + 1
+	if n == 0 then return 0 end
+	local dist = math.ceil(n / 2) * step
+	return (n % 2 == 1) and dist or -dist
+end
+
 local function spotsIn(z)
 	local out = {}
 	local keepFound = B.db.settings.foundPins
@@ -148,6 +161,7 @@ function P.RefreshMap()
 			showLibPin(mapLibPin, lib)
 			libShown = true
 		end
+		local seen = {}
 		for _, e in ipairs(mapID and spotsIn(mapID) or {}) do
 			shown = shown + 1
 			local pin = mapPins[shown]
@@ -161,7 +175,8 @@ function P.RefreshMap()
 			pin:ClearAllPoints()
 			paintPin(pin, e.found, WorldMapFrame:GetFrameLevel() + 49)
 			local px, py = B.Tracker.PinXY(e.spot)
-			pin:SetPoint("CENTER", canvas, "TOPLEFT", px / 100 * w * scale, -py / 100 * h * scale)
+			local shift = spread(seen, px, py, 16)
+			pin:SetPoint("CENTER", canvas, "TOPLEFT", px / 100 * w * scale + shift, -py / 100 * h * scale)
 			pin:Show()
 		end
 	end
@@ -231,7 +246,7 @@ function P.UpdateMinimap()
 
 	-- Puts pin at map spot (x, y in percent) relative to you; past the edge
 	-- it sits on the edge, dimmed (returns true then).
-	local function place(pin, x, y)
+	local function place(pin, x, y, shift)
 		-- yards from you: +x east, +y south
 		local dx = (x / 100 - px) * w
 		local dy = (y / 100 - py) * h
@@ -248,10 +263,11 @@ function P.UpdateMinimap()
 			pin:SetAlpha(1)
 		end
 		pin:ClearAllPoints()
-		pin:SetPoint("CENTER", Minimap, "CENTER", ox, oy)
+		pin:SetPoint("CENTER", Minimap, "CENTER", ox + (shift or 0), oy)
 		return dist > edge
 	end
 
+	local seen = {}
 	for i, e in ipairs(miniList) do
 		local pin = miniPins[i]
 		if not pin then
@@ -262,7 +278,8 @@ function P.UpdateMinimap()
 		pin.book, pin.spot = e.book, e.spot
 		paintPin(pin, e.found, Minimap:GetFrameLevel() + 5)
 		-- found books only when they're in range: the edge is for the way to ones you need
-		local onEdge = place(pin, B.Tracker.PinXY(e.spot))
+		local x, y = B.Tracker.PinXY(e.spot)
+		local onEdge = place(pin, x, y, spread(seen, x, y, 12))
 		pin:SetShown(not (onEdge and e.found))
 	end
 	hideMini(#miniList + 1)
