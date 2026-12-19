@@ -96,7 +96,7 @@ B.BOOKS = {
 		note="On a table by the gibbets on the right, before the bridge to the Stratholme entrance (outside the instance). Two Crypt Walkers stand right by it, so it's hard solo."},
 	{n="Stonewrought Design",                              z=1427, x=34, y=74, place="Center Vault, Blackrock Mountain",
 		underground="Blackrock Mountain (outside the dungeons)", entrance={x=34, y=74},
-		note="Not in a dungeon. Go to the big Center Vault, then down one floor: the book is on the large platform in the middle of the room, next to Franclorn Forgewright's tomb."},
+		note="Not in a dungeon. From the summoning stone, go through the door on the right of the lobby and down the ramp into the Molten Span (the big chamber). Turn left, get on the chain and turn right. On the middle platform, take one of the doorways and run down a few flights of stairs: the book is on the tomb in the middle of the room (Franclorn Forgewright's)."},
 	{n="The Apothecary's Metaphysical Primer",             z=1420, x=59.5, y=52.3, place="Brill", town="Horde",
 		note="Inside the Brill alchemy shop: the Apothecary Society Primer on the shelf next to Apothecary Johaan. Alliance players have to slip past the Brill guards."},
 	{n="The Dalaran Digest, Vol. 23",                      z=1421, x=63.5, y=63.1, place="Amber Mill",
