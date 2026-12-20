@@ -127,7 +127,7 @@ B.BOOKS = {
 	{n="Nar'thalas Almanac, Vol. 74",                      z=1439, x=59.6, y=22.2, place="Ruins of Mathystra",
 		note="Go down the stairs inside the ruins and stop on the third landing, before the flooded bottom floor: the book is the Scrolls there."},
 	{n="Northern Kalimdor - A Comprehensive Guide",        z=1448, x=65.2, y=3.2,  place="Timbermaw Hold", underground="Timbermaw Hold tunnel",
-		note="Inside the Timbermaw Hold tunnel, by the bridge above the reputation vendor."},
+		note="Go into the Timbermaw Hold tunnel from Felwood. Right before the bridge, turn right: the book is on the cliff edge."},
 	{n="RwlRwlRwlRwl!",                                    z=1445, x=57.2, y=20.8, place="Witch Hill",
 		note="On the eastern edge of the murloc camp: the Waterlogged Book on the ground."},
 	{n="Secrets of the Dreamers",                          z=1413, x=46.0, y=36.5, place="Wailing Caverns exterior", underground="Wailing Caverns outer cave",
