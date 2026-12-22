@@ -10,7 +10,9 @@
 -- CC BY-SA 4.0.
 --
 -- The wiki's coordinates are mostly from Season of Discovery; where it lists a
--- Forever spot, that's the main spot and the old one an alternative. Item
+-- Forever spot, only that one is used. Those are on Forever's own map of the
+-- zone (Eastern Plaguelands is redrawn), so the old pair is the same place on
+-- the old map, not a second spot, and would put a stray pin on ours. Item
 -- and quest IDs aren't listed there: Bookworm learns them in game.
 --
 -- n:     book name, exactly as the wiki spells it
@@ -55,7 +57,7 @@ B.BOOKS = {
 		note="Locked in a cage. The key (Rusted Cage Key) drops from the Lost Ones nearby."},
 	{n="A Mind of Metal",                                  z=1427, x=37.8, y=49.3, place="Tent in Searing Gorge",
 		note="Not in a cave: it's on a table under a tent with a Dark Iron dwarf beside it (37.8, 49.6)."},
-	{n="A Study of the Light",                             z=1423, x=71.8, y=48.2, place="Light's Hope Chapel", alt={{x=81.7, y=57.8}},
+	{n="A Study of the Light",                             z=1423, x=71.8, y=48.2, place="Light's Hope Chapel",
 		note="Inside the chapel, at the back on the left."},
 	{n="A Web of Lies: Debunking Myths and Legends",       z=1417, x=73.6, y=65.2, place="Witherbark Village",
 		note="The Scrolls outside a tent, towards the hut. To avoid the trolls, stand inside the tent right behind them, zoom in and loot through the tent wall."},
@@ -92,7 +94,7 @@ B.BOOKS = {
 		note="In the ogre cave take the left path with the two ogres, not the main tunnel on the right: the Scrolls."}, -- ogre caves (wiki)
 	{n="Sanguine Sorcery",                                 z=1435, x=70.1, y=51.8, place="Temple of Atal'Hakkar exterior",
 		note="Climb onto the top level of the temple: the book is in a small dip on the back side. Standing up there, your coordinates may read about 56.3, 76.2."},
-	{n="Scourge: Undead Menace or Misunderstood?",         z=1423, x=26.6, y=14.9, place="Stratholme exterior", alt={{x=31.2, y=21.0}},
+	{n="Scourge: Undead Menace or Misunderstood?",         z=1423, x=26.6, y=14.9, place="Stratholme exterior",
 		note="On a table by the gibbets on the right, before the bridge to the Stratholme entrance (outside the instance). Two Crypt Walkers stand right by it, so it's hard solo."},
 	{n="Stonewrought Design",                              z=1427, x=34, y=74, place="Center Vault, Blackrock Mountain",
 		underground="Blackrock Mountain (outside the dungeons)", entrance={x=34, y=74},
@@ -101,7 +103,7 @@ B.BOOKS = {
 		note="Inside the Brill alchemy shop: the Apothecary Society Primer on the shelf next to Apothecary Johaan. Alliance players have to slip past the Brill guards."},
 	{n="The Dalaran Digest, Vol. 23",                      z=1421, x=63.5, y=63.1, place="Amber Mill",
 		note="In the main hall of Amber Mill: the Dalaran Digest on the bookshelf in the northeast corner. The Amber Mill people are neutral to Alliance and won't attack."},
-	{n="The Knight and the Lady",                          z=1423, x=47.3, y=42.2, place="Blackwood Lake", alt={{x=54.5, y=51.2}},
+	{n="The Knight and the Lady",                          z=1423, x=47.3, y=42.2, place="Blackwood Lake",
 		note="In the burnt-down house by the lake. Bats patrol it: wait until they're at their furthest, then loot."},
 	{n="Undead Potatoes",                                  z=1422, x=38.3, y=54.6, place="Felstone Field",
 		note="Upstairs in Janice Felstone's farmhouse next to the barn, at the top of the stairs. Undead all around and one guards the book, so clear a path."},
