@@ -7,10 +7,10 @@
 -- Plus your librarian's face, on both, while you carry a book and only in his
 -- city (Stormwind or Undercity).
 --
--- World map pins use Wayfinder's proven way of drawing on this client: a
--- frame parented to the world map canvas never shows, so pins are parented
--- to WorldMapFrame and anchored to the canvas, with the scale difference
--- converted (see Wayfinder/MapPins.lua).
+-- World map pins are anchored to the canvas with the scale difference
+-- converted (see Wayfinder/MapPins.lua). They're drawn INSIDE the map's
+-- scroll area (parent = canvas), just under the game's quest icons, so a
+-- quest turn-in is never hidden under a book (see mapLayer below).
 
 local B = Bookworm
 B.Pins = B.Pins or {}
@@ -142,6 +142,60 @@ end
 local mapPins = {}
 local mapLibPin
 
+-- Quests on top of books (same fix as Wayfinder 1.25.2, confirmed working
+-- 2026-12-31). The map draws everything in its scroll area (tiles ~2002,
+-- quest icons ~2741+) as one layer beside WorldMapFrame's own children, so
+-- a pin on WorldMapFrame is always on top of every quest icon. So pins go
+-- inside the scroll area at one below the lowest shown quest pin (the
+-- found ones one lower again), above the tiles, fog and quest areas.
+-- Nothing readable: nil, and pins stay on WorldMapFrame as before.
+local function mapLayer()
+	local ok, questLow, baseHigh = pcall(function()
+		local q, b
+		if type(WorldMapFrame.pinPools) ~= "table" then return end
+		for template, pool in pairs(WorldMapFrame.pinPools) do
+			local t = string.lower(tostring(template))
+			local isQuest = t:find("quest", 1, true) and not t:find("blob", 1, true)
+			local isBase = t:find("exploration", 1, true) or t:find("fog", 1, true)
+				or t:find("blob", 1, true) or t:find("highlight", 1, true)
+			if (isQuest or isBase) and type(pool) == "table" and pool.EnumerateActive then
+				for pin in pool:EnumerateActive() do
+					if pin:IsShown() then
+						local lvl = pin:GetFrameLevel()
+						if isQuest then
+							if not q or lvl < q then q = lvl end
+						elseif not b or lvl > b then
+							b = lvl
+						end
+					end
+				end
+			end
+		end
+		return q, b
+	end)
+	if not ok then return nil end
+	if not questLow then return baseHigh and (baseHigh + 2) or nil end
+	-- found books sit one below the level returned, so leave room for them
+	local level = questLow - 1
+	if baseHigh and level - 1 <= baseHigh then return nil end
+	return level
+end
+
+-- level given: inside the scroll area (parent = canvas), scaled so the pin
+-- keeps its size and its SetPoint offsets stay in WorldMapFrame units.
+-- level nil: on WorldMapFrame, the old way.
+local function setPinLayer(pin, level, canvas)
+	if level then
+		if pin:GetParent() ~= canvas then pin:SetParent(canvas) end
+		local s = WorldMapFrame:GetEffectiveScale() / canvas:GetEffectiveScale()
+		if math.abs(pin:GetScale() - s) > 0.0001 then pin:SetScale(s) end
+	else
+		if pin:GetParent() ~= WorldMapFrame then pin:SetParent(WorldMapFrame) end
+		if pin:GetScale() ~= 1 then pin:SetScale(1) end
+	end
+	pin:SetFrameLevel(level or (WorldMapFrame:GetFrameLevel() + 49))
+end
+
 function P.RefreshMap()
 	local shown, libShown = 0, false
 	if B.db.settings.mapPins and WorldMapFrame and WorldMapFrame:IsShown() then
@@ -149,6 +203,8 @@ function P.RefreshMap()
 		local canvas = WorldMapFrame:GetCanvas()
 		local w, h = canvas:GetWidth(), canvas:GetHeight()
 		local scale = canvas:GetEffectiveScale() / WorldMapFrame:GetEffectiveScale()
+		local level = mapLayer()
+		local base = level or (WorldMapFrame:GetFrameLevel() + 49)
 		local lib, spot = B.Tracker.LibrarianOn(mapID)
 		if lib then
 			if not mapLibPin then
@@ -156,6 +212,8 @@ function P.RefreshMap()
 				mapLibPin:SetFrameStrata(WorldMapFrame:GetFrameStrata())
 				mapLibPin:SetFrameLevel(WorldMapFrame:GetFrameLevel() + 49)
 			end
+			setPinLayer(mapLibPin, level, canvas)
+			mapLibPin.face:SetFrameLevel(mapLibPin:GetFrameLevel() + 1)
 			mapLibPin:ClearAllPoints()
 			mapLibPin:SetPoint("CENTER", canvas, "TOPLEFT", spot.x / 100 * w * scale, -spot.y / 100 * h * scale)
 			showLibPin(mapLibPin, lib)
@@ -173,7 +231,8 @@ function P.RefreshMap()
 			end
 			pin.book, pin.spot = e.book, e.spot
 			pin:ClearAllPoints()
-			paintPin(pin, e.found, WorldMapFrame:GetFrameLevel() + 49)
+			setPinLayer(pin, level, canvas)
+			paintPin(pin, e.found, base)
 			local px, py = B.Tracker.PinXY(e.spot)
 			local shift = spread(seen, px, py, 16)
 			pin:SetPoint("CENTER", canvas, "TOPLEFT", px / 100 * w * scale + shift, -py / 100 * h * scale)
